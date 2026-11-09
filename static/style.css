@@ -15,3 +15,10 @@
 .expiry{
     background-color: #d1555fd5;
 }
+.modal-content{
+    position:fixed;
+   top:auto;
+   right:auto;
+   left:auto;
+   bottom:0;
+}

@@ -39,6 +39,7 @@ function InventoryItem(id,itemName,expiryDate,eatenFunction,binnedFunction,editF
     const editButton =document.createElement("button");
     editButton.onclick = function(){editFunction(id)};
     editButton.textContent = "edit"
+    //adds lower row and container
     lowerRow.appendChild(editButton);
     container.appendChild(lowerRow);
     return container
