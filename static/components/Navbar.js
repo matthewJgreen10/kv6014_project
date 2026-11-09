@@ -1,11 +1,13 @@
 function Navbar(){
-  const navbar = document.createElement("div");
+  const navbar = document.createElement("nav");
 
   navbar.className = "navbar";
 
   navbar.innerHTML = `
-        <a href="/" ><img src="static/image/Home_Inactive.png" alt="Home Page Icon"></a>
-        <a href="/inventory">News</a>
+    <div class="container-fluid">
+      <a href="/" ><img src="static/image/Home_Inactive.png" alt="Home Page Icon"></a>
+      <a href="/inventory">inventory</a>
+    </div>
     `;
 
     return navbar;
