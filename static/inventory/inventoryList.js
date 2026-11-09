@@ -1,14 +1,21 @@
 import InventoryItem from "./InventoryItem.js";
 
-function initList(inventory){
-    function eatenFunction(){
-        alert("eaten")
+function initList(inventory,deleteItem){
+    function removeListItem(id){
+        //removes item from html
+        const element = document.getElementById(id);
+        element.remove();
+    }
+    function eatenFunction(id){
+        removeListItem(id)
+        deleteItem(id)
     };
-    function binnedFunction(){
-        alert("Binned")
+    function binnedFunction(id){
+        removeListItem(id)
+        deleteItem(id)
     };
-    function editFunction(){
-        alert("edit")
+    function editFunction(id){
+        alert(id)
     };
     const inventoryList = document.createElement("ul");
     inventoryList.className = "inventoryList";
@@ -18,7 +25,6 @@ function initList(inventory){
         function(y){
             const node = document.createElement("li");
             node.id = y.id
-            //const textnode = document.createTextNode(y.text);
             node.appendChild(InventoryItem( y.id,y.text,y.expiry,eatenFunction,binnedFunction,editFunction));
             document.getElementById("inventory List").appendChild(node);
         }

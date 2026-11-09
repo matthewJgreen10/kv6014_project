@@ -1,7 +1,8 @@
 function InventoryItem(id,itemName,expiryDate,eatenFunction,binnedFunction,editFunction){
     //container
     const container = document.createElement("div");
-    container.className = "container-fluid";
+    container.className = "inventoryItem";
+    //creates upper row div
     const upperRow = document.createElement("div");
     upperRow.className = "row justify-content-end ";
     //item name
@@ -16,25 +17,30 @@ function InventoryItem(id,itemName,expiryDate,eatenFunction,binnedFunction,editF
     upperRight.className = "col";
     const expiry = document.createElement("p");
     expiry.textContent = expiryDate;
-    expiry.className = "text-end"
+    expiry.className = "expiry"
     upperRight.appendChild(expiry);
+    //adds upper row to container
     upperRow.appendChild(upperRight);
+    //create lower row div
     container.appendChild(upperRow);
+    const lowerRow = document.createElement("div");
+    lowerRow.className = "row justify-content-center ";
     //eaten button
     const eatenButton =document.createElement("button");
-    eatenButton.onclick = eatenFunction;
+    eatenButton.onclick = function(){eatenFunction(id)};
     eatenButton.textContent = "Eaten"
-    container.appendChild(eatenButton);
+    lowerRow.appendChild(eatenButton);
     //binned button
     const binnedButton =document.createElement("button");
-    binnedButton.onclick = binnedFunction;
+    binnedButton.onclick = function(){binnedFunction(id)};
     binnedButton.textContent = "binned"
-    container.appendChild(binnedButton);
+    lowerRow.appendChild(binnedButton);
     //edit button
     const editButton =document.createElement("button");
-    editButton.onclick = editFunction;
+    editButton.onclick = function(){editFunction(id)};
     editButton.textContent = "edit"
-    container.appendChild(editButton);
+    lowerRow.appendChild(editButton);
+    container.appendChild(lowerRow);
     return container
 }
 export default InventoryItem;

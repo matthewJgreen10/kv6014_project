@@ -9,3 +9,9 @@
     margin: 0;
     padding: 0;
 }
+.inventoryItem{
+    border-style: solid;
+}
+.expiry{
+    background-color: #d1555fd5;
+}
