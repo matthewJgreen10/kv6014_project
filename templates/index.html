@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Flask App!</title>
+</head>
+<body>
+    {% assets "main_js" %}
+        <script type='text/javascript' src="{{ ASSET_URL }}"></script>
+    {% endassets %}
+</body>
+</html>
