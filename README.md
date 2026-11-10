@@ -10,6 +10,7 @@ npm install
 ### 2. Install backend dependencies
 ```bash
 pip install -r requirements.txt
+pip install flask
 ```
 
 ### 3. Start the backend server
