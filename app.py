@@ -7,6 +7,7 @@ def hello_world():
    return render_template("index.html")
 @app.route('/inventory')
 def inventory():
+   print("inventory")
    return render_template("inventory.html")
 
 if __name__ == '__main__':
