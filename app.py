@@ -8,6 +8,9 @@ def hello_world():
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
+@app.route('/foodentry')
+def foodEntry(): 
+   return render_template("foodEntry.html")
 
 if __name__ == '__main__':
     app.run()
