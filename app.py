@@ -1,10 +1,16 @@
-from flask import Flask, request, jsonify
+from flask import Flask, request, jsonify,render_template
 from flask_cors import CORS
 from supabase import create_client
 
 app = Flask(__name__)
 CORS(app)
 
+@app.route('/')
+def hello_world():
+   return render_template("index.html")
+@app.route('/inventory')
+def inventory():
+   return render_template("inventory.html")
 # supabase connection
 SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
 SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"

@@ -1,0 +1,24 @@
+.navbar{
+    overflow: hidden;
+    position: fixed;
+    bottom: 0;
+    width: 100%;
+}
+.inventoryList{
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+}
+.inventoryItem{
+    border-style: solid;
+}
+.expiry{
+    background-color: #d1555fd5;
+}
+.modal-content{
+    position:fixed;
+   top:auto;
+   right:auto;
+   left:auto;
+   bottom:0;
+}
