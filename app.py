@@ -11,6 +11,9 @@ def hello_world():
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
+@app.route('/foodentry')
+def foodEntry(): 
+   return render_template("foodEntry.html")
 # supabase connection
 SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
 SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"
