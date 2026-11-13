@@ -20,6 +20,43 @@ def add_product(name, category, shelf_life_days):
     }).execute()
     return response.data
 
+def increase_quantity(item_id: int, amount: int):
+    """Increase the stock quantity of an existing item by a given amount."""
+    current = supabase.table("Product").select("quantity").eq("id", item_id).single().execute()
+    new_quantity = current.data["quantity"] + amount
+
+    response = (
+        supabase.table("Product")
+        .update({"quantity": new_quantity})
+        .eq("id", item_id)
+        .execute()
+    )
+    return response.data
+
+
+def decrease_quantity(item_id: int, amount: int):
+    """Decrease the stock quantity of an item, preventing negative stock."""
+    current = supabase.table("Product").select("quantity").eq("id", item_id).single().execute()
+    current_qty = current.data["quantity"]
+
+    if current_qty < amount:
+        raise ValueError(f"Not enough stock. Current quantity is {current_qty}.")
+
+    new_quantity = current_qty - amount
+    response = (
+        supabase.table("Product")
+        .update({"quantity": new_quantity})
+        .eq("id", item_id)
+        .execute()
+    )
+    return response.data
+
+def remove_item(item_id: int):
+    """Delete an item completely from the Product table."""
+    response = supabase.table("Product").delete().eq("id", item_id).execute()
+    return response.data
+
+
 if __name__ == "__main__":
     
     print("Current Inventory:", get_inventory())
