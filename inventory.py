@@ -60,3 +60,14 @@ def remove_item(item_id: int):
 if __name__ == "__main__":
     
     print("Current Inventory:", get_inventory())
+     # 1. Add a new product
+    print("Added:", add_product("", "", 3))
+
+    # 2. Increase quantity of product with id=1 by 5
+    print("Increased:", increase_quantity(1, 5))
+
+    # 3. Decrease quantity of product with id=1 by 3
+    print("Decreased:", decrease_quantity(1, 3))
+
+    # 4. Remove product with id=1
+    print("Removed:", remove_item(1))
