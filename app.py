@@ -11,6 +11,9 @@ def hello_world():
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
+@app.route('/account_creation')
+def accountCreation(): 
+   return render_template("account_creation.html")
 @app.route('/foodentry')
 def foodEntry(): 
    return render_template("foodEntry.html")
