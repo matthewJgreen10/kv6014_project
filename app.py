@@ -65,3 +65,18 @@ def health():
 if __name__ == '__main__':
     app.run(debug=True, port=5000)
 
+###
+x = [{"id":0,"text":"Apples","expiry":"1 day to go"},{"id":0,"text":"Apples","expiry":"1 day to go"}]
+
+class food_item:
+    def __init__(self,id,text,expiry,quantity):
+      self.id = id
+      self.text = text
+      self.expiry = expiry
+      self.quantity = quantity
+    def reduce_quantity(x):
+        self.quantity -= x
+        if x <0:
+           x= 0
+    def returnDictionary():
+      return {"id":self.id,"text":self.text,"expiry":"1 day to go"}
