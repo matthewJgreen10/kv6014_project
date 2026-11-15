@@ -5,8 +5,8 @@
 
 ### 1. Install backend dependencies
 ```bash
-pip install -r requirements.txt
 pip install flask
+pip install flask_cors
 ```
 ### 2. Start the backend server
 ```bash

@@ -8,6 +8,11 @@ def hello_world():
    return render_template("index.html")
 @app.route('/inventory')
 def inventory():
+   return render_template("inventory.html")
+@app.route('/foodentry')
+def foodEntry(): 
+   return render_template("foodEntry.html")
+# supabase connection
    data ={"teststring":"python"}
    return render_template("inventory.html",data=data)
 @app.route('/editInventoryItem', methods=['POST'])
