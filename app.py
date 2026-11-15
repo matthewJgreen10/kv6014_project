@@ -1,5 +1,6 @@
 from flask import Flask, render_template, request, redirect,jsonify,after_this_request
-
+from flask_cors import CORS
+from supabase import create_client
 app = Flask(__name__)
 CORS(app)
 
@@ -12,9 +13,7 @@ def inventory():
 @app.route('/foodentry')
 def foodEntry(): 
    return render_template("foodEntry.html")
-# supabase connection
-   data ={"teststring":"python"}
-   return render_template("inventory.html",data=data)
+
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
     name = request.form.get("fnameForm")

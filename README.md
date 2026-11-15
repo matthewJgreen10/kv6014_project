@@ -7,6 +7,7 @@
 ```bash
 pip install flask
 pip install flask_cors
+pip install supabase
 ```
 ### 2. Start the backend server
 ```bash
