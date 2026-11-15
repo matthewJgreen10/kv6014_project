@@ -1,6 +1,6 @@
 import InventoryItem from "./InventoryItem.js";
 
-function initList(inventory,deleteItem){
+function initList(inventory,deleteItem,editItem){
     function removeListItem(id){
         //removes item from html
         const element = document.getElementById(id);
@@ -14,12 +14,16 @@ function initList(inventory,deleteItem){
         removeListItem(id)
         deleteItem(id)
     };
-    function editFunction(id){
+    function editListItem(id,text,expiry){
+        const element = document.getElementById(id);
+        element.replaceWith(InventoryItem( id,text,expiry,eatenFunction,binnedFunction,editFunction));
+    };
+    async function editFunction(id){
         var editModal = document.getElementById("editModal");
         editModal.style.display = "block";
         const saveChanges = document.getElementById("saveChanges")
         saveChanges.onclick=(function(){
-            console.log("saved")
+            editItem(id,"text","expiry")
             modal.style.display = "none";
         })
         const markEaten = document.getElementById("markEaten")
@@ -41,11 +45,13 @@ function initList(inventory,deleteItem){
                         <div class="modal-content">
                             <span class="close" id = "closeEdit">&times;</span>
                             <h3>Edit Item</h3>
-                            <label for="fnameForm">Food Name:</label><br>
-                            <input type="text" id="fnameForm" name="fnameForm"><br>
-                            <label for="expiryform">Expiry Date:</label><br>
-                            <input type="text" id="expiryform" name="expiryform">
-                            <button id="saveChanges" type="submit">Save Changes</button>
+                            <form action="/editInventoryItem" method="post">
+                                <label for="fnameForm">Food Name:</label><br>
+                                <input type="text" id="fnameForm" name="fnameForm"><br>
+                                <label for="expiryform">Expiry Date:</label><br>
+                                <input type="text" id="expiryform" name="expiryform">
+                                <button id="saveChanges" type="submit">Save Changes</button>
+                            </form>
                             <button id="markEaten">Mark Eaten</button>
                             <button id="markBinned">Mark Binned</button>
                         </div>`;
@@ -63,7 +69,8 @@ function initList(inventory,deleteItem){
     inventoryList.className = "inventoryList";
     inventoryList.id = "inventory List";
     document.body.appendChild(inventoryList);
-        inventory.map(
+    //iterates through each item in the inventory and creates a inventory item that it then adds to the list
+    inventory.map(
         function(y){
             const node = document.createElement("li");
             node.id = y.id
