@@ -1,6 +1,4 @@
-from flask import Flask, request, jsonify,render_template
-from flask_cors import CORS
-from supabase import create_client
+from flask import Flask, render_template, request, redirect,jsonify,after_this_request
 
 app = Flask(__name__)
 CORS(app)
@@ -15,6 +13,21 @@ def inventory():
 def foodEntry(): 
    return render_template("foodEntry.html")
 # supabase connection
+   data ={"teststring":"python"}
+   return render_template("inventory.html",data=data)
+@app.route('/editInventoryItem', methods=['POST'])
+def editInventoryItem():
+    name = request.form.get("fnameForm")
+    expiry = request.form.get("expiryform")
+    return redirect('/inventory')
+@app.route('/initialInventory', methods=['GET'])
+def initialInventory():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    jsonResp = [{"id":0,"text":"Apples","expiry":"1 day to go"},{"id":1,"text": "Chicken Breasts","expiry":"2 days to go"}]
+    return jsonify(jsonResp)# supabase connection
 SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
 SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
