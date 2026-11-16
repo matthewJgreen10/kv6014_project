@@ -1,7 +1,7 @@
 import Navbar from "../components/Navbar.js";
 import initList from "../leaderboard/leaderboardList.js"
 
-const heading = document.createElement("h1");
+const heading = document.createElement("h2");
 heading.textContent = "LeaderBoard";
 document.body.appendChild(heading);
 
