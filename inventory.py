@@ -15,7 +15,7 @@ class Inventory:
         self.items = {}
 
     def get_inventory(self):
-        """Fetch all products and their current stock levels."""
+        """Fetch all products and their current stock levels"""
         response = self.client.table("Product").select("*").execute()
         self.items = {
             product["id"]: product

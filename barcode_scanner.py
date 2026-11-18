@@ -1,0 +1,146 @@
+from datetime import date
+
+import cv2
+import numpy as np
+from flask import Flask, render_template_string, request
+
+from inventory import supabase
+
+app = Flask(__name__)
+
+PAGE = """
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Add a product</title>
+  <style>
+    body { font-family: sans-serif; max-width: 34rem; margin: 2rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; font-weight: 600; }
+    input, button { box-sizing: border-box; width: 100%; padding: 0.8rem; margin-top: 0.35rem; }
+    button { margin-top: 1.25rem; }
+    .message { color: #176b3a; }
+    .error { color: #a11; }
+  </style>
+</head>
+<body>
+  <h1>Scan and add food</h1>
+  <p>Take a barcode photo, then enter the product details.</p>
+  {% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
+  {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+  <form method="post" enctype="multipart/form-data">
+    <label for="image">Barcode photo</label>
+    <input id="image" name="image" type="file" accept="image/*"
+           capture="environment" required>
+    <label for="name">Product name</label>
+    <input id="name" name="name" required>
+    <label for="category">Category</label>
+    <input id="category" name="category" required>
+    <label for="shelf_life_days">Typical shelf life (days)</label>
+    <input id="shelf_life_days" name="shelf_life_days" type="number"
+           min="1" step="1" required>
+    <label for="expiry_date">Expiry date</label>
+    <input id="expiry_date" name="expiry_date" type="date" required>
+    <label for="quantity">Quantity</label>
+    <input id="quantity" name="quantity" type="number" min="1" step="1"
+           value="1" required>
+    <button type="submit">Scan and add product</button>
+  </form>
+</body>
+</html>
+"""
+
+
+def decode_barcode(image_bytes: bytes) -> str:
+    """Decode a barcode from a photo captured by a mobile device."""
+    if not image_bytes:
+        raise ValueError("A barcode image is required.")
+    if not hasattr(cv2, "barcode_BarcodeDetector"):
+        raise RuntimeError("Install opencv-contrib-python to enable barcode decoding.")
+
+    encoded_image = np.frombuffer(image_bytes, dtype=np.uint8)
+    image = cv2.imdecode(encoded_image, cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError("The uploaded file is not a readable image.")
+
+    detector = cv2.barcode_BarcodeDetector()
+    _, decoded_values, _, _ = detector.detectAndDecodeWithType(image)
+    for value in decoded_values or ():
+        if value:
+            return value
+
+    raise ValueError("No readable barcode was found in the image.")
+
+
+def add_product_from_image(
+    image_bytes: bytes,
+    name: str,
+    category: str,
+    shelf_life_days: int,
+    expiry_date: str,
+    quantity: int,
+):
+    """Decode a mobile photo and insert the product into Supabase."""
+    if not name.strip() or not category.strip():
+        raise ValueError("Product name and category are required.")
+    if shelf_life_days <= 0 or quantity <= 0:
+        raise ValueError("Shelf life and quantity must be greater than zero.")
+    try:
+        date.fromisoformat(expiry_date)
+    except ValueError as error:
+        raise ValueError("Expiry date must use YYYY-MM-DD format.") from error
+
+    barcode = decode_barcode(image_bytes)
+    product = {
+        "barcode": barcode,
+        "name": name.strip(),
+        "category": category.strip(),
+        "typical_shelf_life_days": shelf_life_days,
+        "expiry_date": expiry_date,
+        "quantity": quantity,
+    }
+    response = supabase.table("Product").insert(product).execute()
+    if not response.data:
+        raise RuntimeError("Supabase did not return the saved product.")
+
+    return barcode, response.data[0]
+
+
+@app.route("/", methods=["GET", "POST"])
+def scanner_page():
+    if request.method == "GET":
+        return render_template_string(PAGE)
+
+    image = request.files.get("image")
+    if image is None or not image.filename:
+        return render_template_string(PAGE, error="Choose a barcode photo."), 400
+
+    try:
+        shelf_life_days = int(request.form.get("shelf_life_days", ""))
+        quantity = int(request.form.get("quantity", ""))
+    except ValueError:
+        return render_template_string(
+            PAGE,
+            error="Shelf life and quantity must be whole numbers.",
+        ), 400
+
+    try:
+        barcode, _ = add_product_from_image(
+            image_bytes=image.read(),
+            name=request.form.get("name", ""),
+            category=request.form.get("category", ""),
+            shelf_life_days=shelf_life_days,
+            expiry_date=request.form.get("expiry_date", ""),
+            quantity=quantity,
+        )
+    except ValueError as error:
+        return render_template_string(PAGE, error=str(error)), 400
+
+    return render_template_string(
+        PAGE,
+        message=f"Product saved with barcode {barcode}.",
+    )
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=5001, debug=False)
