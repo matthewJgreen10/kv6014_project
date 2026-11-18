@@ -18,9 +18,9 @@ class Inventory:
         """Fetch all products and their current stock levels"""
         response = self.client.table("Product").select("*").execute()
         self.items = {
-            product["id"]: product
+            product["product_id"]: product
             for product in response.data
-            if "id" in product
+            if "product_id" in product
         }
         return response.data
 
@@ -38,8 +38,8 @@ class Inventory:
 
         response = self.client.table("Product").insert(product).execute()
         for product in response.data:
-            if "id" in product:
-                self.items[product["id"]] = product
+            if "product_id" in product:
+                self.items[product["product_id"]] = product
         return response.data
 
     def increase_quantity(self, item_id: int, amount: int):
@@ -50,7 +50,7 @@ class Inventory:
         current = (
             self.client.table("Product")
             .select("quantity")
-            .eq("id", item_id)
+            .eq("product_id", item_id)
             .single()
             .execute()
         )
@@ -59,7 +59,7 @@ class Inventory:
         response = (
             self.client.table("Product")
             .update({"quantity": new_quantity})
-            .eq("id", item_id)
+            .eq("product_id", item_id)
             .execute()
         )
         if item_id in self.items:
@@ -74,7 +74,7 @@ class Inventory:
         current = (
             self.client.table("Product")
             .select("quantity")
-            .eq("id", item_id)
+            .eq("product_id", item_id)
             .single()
             .execute()
         )
@@ -87,7 +87,7 @@ class Inventory:
         response = (
             self.client.table("Product")
             .update({"quantity": new_quantity})
-            .eq("id", item_id)
+            .eq("product_id", item_id)
             .execute()
         )
         if item_id in self.items:
@@ -96,7 +96,12 @@ class Inventory:
 
     def remove_item(self, item_id: int):
         """Delete an item completely from the Product table."""
-        response = self.client.table("Product").delete().eq("id", item_id).execute()
+        response = (
+            self.client.table("Product")
+            .delete()
+            .eq("product_id", item_id)
+            .execute()
+        )
         self.items.pop(item_id, None)
         return response.data
 
@@ -108,12 +113,12 @@ if __name__ == "__main__":
     # 1. Add a new product
     print("Added:", inventory.add_product("", "", 3, "2026-11-21"))
 
-    # 2. Increase quantity of product with id=1 by 5
+    # 2. Increase quantity of product with product_id=1 by 5
     print("Increased:", inventory.increase_quantity(1, 5))
 
-    # 3. Decrease quantity of product with id=1 by 3
+    # 3. Decrease quantity of product with product_id=1 by 3
     print("Decreased:", inventory.decrease_quantity(1, 3))
 
-    # 4. Remove product with id=1
+    # 4. Remove product with product_id=1
     print("Removed:", inventory.remove_item(1))
  
