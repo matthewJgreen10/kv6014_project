@@ -1,4 +1,6 @@
 import os
+from datetime import date
+
 from supabase import create_client, Client
 
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://rbbbhqucabdvshbiaqak.supabase.co")
@@ -25,13 +27,28 @@ class Inventory:
         return response.data
 
     def add_product(self, name, category, shelf_life_days, expiry_date: str):
-        """Insert a product with its required expiry date"""
-        if not expiry_date:
+        """Insert a product after validating its required details."""
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("Product name is required.")
+        if not isinstance(category, str) or not category.strip():
+            raise ValueError("Product category is required.")
+        if (
+            isinstance(shelf_life_days, bool)
+            or not isinstance(shelf_life_days, int)
+            or shelf_life_days <= 0
+        ):
+            raise ValueError("Shelf life must be a positive whole number.")
+        if not isinstance(expiry_date, str) or not expiry_date.strip():
             raise ValueError("An expiry date is required")
+        expiry_date = expiry_date.strip()
+        try:
+            date.fromisoformat(expiry_date)
+        except ValueError as error:
+            raise ValueError("Expiry date must use YYYY-MM-DD format.") from error
 
         product = {
-            "name": name,
-            "category": category,
+            "name": name.strip(),
+            "category": category.strip(),
             "typical_shelf_life_days": shelf_life_days,
             "expiry_date": expiry_date,
         }
@@ -104,21 +121,3 @@ class Inventory:
         )
         self.items.pop(item_id, None)
         return response.data
-
-
-if __name__ == "__main__":
-    inventory = Inventory()
-
-    print("Current Inventory:", inventory.get_inventory())
-    # 1. Add a new product
-    print("Added:", inventory.add_product("", "", 3, "2026-11-21"))
-
-    # 2. Increase quantity of product with product_id=1 by 5
-    print("Increased:", inventory.increase_quantity(1, 5))
-
-    # 3. Decrease quantity of product with product_id=1 by 3
-    print("Decreased:", inventory.decrease_quantity(1, 3))
-
-    # 4. Remove product with product_id=1
-    print("Removed:", inventory.remove_item(1))
- 
