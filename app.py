@@ -33,8 +33,8 @@ def initialInventory():
         return response
     jsonResp = [{"id":0,"text":"Apples","expiry":"1 day to go"},{"id":1,"text": "Chicken Breasts","expiry":"2 days to go"}]
     return jsonify(jsonResp)# supabase connection
-SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
-SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"
+SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
+SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
