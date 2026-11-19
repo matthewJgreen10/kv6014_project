@@ -31,6 +31,10 @@ SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
 SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
+# leaderboard route (SCRUM-48), reuses the supabase connection above
+from leaderboard import create_leaderboard_blueprint
+app.register_blueprint(create_leaderboard_blueprint(lambda: supabase))
+
 
 # signup route
 @app.route('/api/signup', methods=['POST'])
