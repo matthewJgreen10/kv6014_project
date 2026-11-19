@@ -22,7 +22,17 @@ def inventory():
 @app.route('/foodentry')
 def foodEntry(): 
    return render_template("foodEntry.html")
-
+@app.route('/insight')
+def insight(): 
+   return render_template("insight.html")
+@app.route('/initialLeaderboard', methods=['GET'])
+def initialLeaderboard():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    jsonResp = [{"id":0,"name":"John Stephens","score":200},{"id":1,"name":"millie foremen","score":100}]
+    return jsonify(jsonResp)# supabase connection
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
     name = request.form.get("fnameForm")
