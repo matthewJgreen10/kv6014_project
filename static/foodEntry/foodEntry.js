@@ -32,7 +32,6 @@ function showManual() {
   content.appendChild(FoodForm(addFood));
 }
 
-// the three buttons
 const barcodeButton = document.createElement("button");
 barcodeButton.textContent = "Barcode";
 barcodeButton.onclick = showBarcode;
@@ -50,5 +49,4 @@ document.body.appendChild(receiptButton);
 document.body.appendChild(manualButton);
 document.body.appendChild(content);
 
-// default view
 showManual();
