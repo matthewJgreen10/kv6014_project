@@ -66,7 +66,7 @@ function handleLogin(e) {
         } else {
             // save token and redirect to home
             localStorage.setItem("token", data.token);
-            window.location.href = "/";
+            window.location.href = "/home";
         }
     })
     .catch(function(err) {

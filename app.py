@@ -6,6 +6,9 @@ CORS(app)
 
 @app.route('/')
 def hello_world():
+   return redirect('/login')
+@app.route('/home')
+def home():
    return render_template("index.html")
 @app.route('/login')
 def loginPage():
