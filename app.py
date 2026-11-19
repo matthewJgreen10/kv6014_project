@@ -7,6 +7,12 @@ CORS(app)
 @app.route('/')
 def hello_world():
    return render_template("index.html")
+@app.route('/login')
+def loginPage():
+   return render_template("login.html")
+@app.route('/signup')
+def signupPage():
+   return render_template("signup.html")
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
