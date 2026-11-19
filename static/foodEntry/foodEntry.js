@@ -1,5 +1,6 @@
 import Navbar from "../components/Navbar.js";
 import FoodForm from "./foodForm.js";
+import FoodFormBarcode from "./foodFormBarcode.js";
 
 function addFood(food) {
   const items = JSON.parse(localStorage.getItem("foodItems") || "[]");
@@ -18,12 +19,12 @@ const content = document.createElement("div");
 // buttons for the different food entry methods
 function showBarcode() {
   content.innerHTML = "";
-  content.appendChild(p);
+  content.appendChild(FoodFormBarcode(addFood));
 }
 
 function showReceipt() {
   content.innerHTML = "";
-  content.appendChild(p);
+  content.appendChild(FoodFormReceipt(addFood));
 }
 
 function showManual() {
