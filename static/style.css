@@ -17,6 +17,11 @@
     border-style: solid;
     border-radius: 25px;
 }
+.leaderboard{
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+}
 .expiry{
     background-color: #d1555fd5;
     border-radius: 25px;

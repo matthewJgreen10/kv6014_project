@@ -22,7 +22,7 @@ def initialLeaderboard():
     def add_header(response):
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response
-    jsonResp = [{"id":0,"name":"John Stephens","score":200},{"id":1,"name":"millie foremen","score":100}]
+    jsonResp = [{"id":1,"name":"John Stephens","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
     return jsonify(jsonResp)# supabase connection
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
