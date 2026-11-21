@@ -3,6 +3,7 @@ import initList from "../leaderboard/leaderboardList.js"
 
 const heading = document.createElement("h2");
 heading.textContent = "LeaderBoard";
+heading.style= "text-align: center"
 document.body.appendChild(heading);
 
 async function LeaderBoard (){
@@ -39,18 +40,21 @@ async function LeaderBoard (){
         List.remove();
     }
     var leaderboard =  await requestLeaderboard()
+    const buttonContainer = document.createElement("div")
+    buttonContainer.className ="row justify-content-center "
     const allTimeButton =document.createElement("button");
     allTimeButton.onclick = function(){allTime()};
     allTimeButton.textContent = "all Time"
-    document.body.appendChild(allTimeButton)
+    buttonContainer.appendChild(allTimeButton)
     const monthlyButton =document.createElement("button");
     monthlyButton.onclick = function(){monthly()};
     monthlyButton.textContent = "monthly"
-    document.body.appendChild(monthlyButton)
+    buttonContainer.appendChild(monthlyButton)
     const dailyButton =document.createElement("button");
     dailyButton.onclick = function(){daily()};
     dailyButton.textContent = "daily"
-    document.body.appendChild(dailyButton)
+    buttonContainer.appendChild(dailyButton)
+    document.body.appendChild(buttonContainer)
     initList(leaderboard)
 }
 LeaderBoard();
