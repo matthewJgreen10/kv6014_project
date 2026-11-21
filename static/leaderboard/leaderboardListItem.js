@@ -2,7 +2,12 @@ function leaderboardListItem(id,itemName,score){
     //container
     const container = document.createElement("div");
     container.className = "row justify-content-end";
-    //item name
+    const profileImageContainer = document.createElement("div");
+    profileImageContainer.className = "col";
+    const profileImage = document.createElement("img");
+    profileImage.src="static/image/placeholder.png"
+    profileImageContainer.appendChild(profileImage)
+    container.appendChild(profileImageContainer)
     const identifier = document.createElement("div");
     identifier.className = "col";
     const idDisplay = document.createElement("p")

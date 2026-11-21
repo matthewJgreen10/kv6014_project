@@ -7,37 +7,64 @@ CORS(app)
 @app.route('/')
 def hello_world():
    return redirect('/login')
+  
 @app.route('/home')
 def home():
    return render_template("index.html")
+  
 @app.route('/login')
 def loginPage():
    return render_template("login.html")
+  
 @app.route('/signup')
 def signupPage():
    return render_template("signup.html")
+  
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
+
 @app.route('/foodentry')
 def foodEntry(): 
    return render_template("foodEntry.html")
+
 @app.route('/insight')
 def insight(): 
    return render_template("insight.html")
+
 @app.route('/initialLeaderboard', methods=['GET'])
 def initialLeaderboard():
     @after_this_request
     def add_header(response):
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response
-    jsonResp = [{"id":0,"name":"John Stephens","score":200},{"id":1,"name":"millie foremen","score":100}]
-    return jsonify(jsonResp)# supabase connection
+    jsonResp = [{"id":1,"name":"John Stephens","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100},{"id":5,"name":"brian","score":100}]
+    return jsonify(jsonResp)
+
+@app.route('/weeklyLeaderboard', methods=['GET'])
+def weeklyLeaderboard():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    jsonResp = [{"id":1,"name":"weekly","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
+    return jsonify(jsonResp)
+
+@app.route('/dailyLeaderboard', methods=['GET'])
+def dailyLeaderboard():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
+    return jsonify(jsonResp)
+
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
     name = request.form.get("fnameForm")
     expiry = request.form.get("expiryform")
     return redirect('/inventory')
+
 @app.route('/initialInventory', methods=['GET'])
 def initialInventory():
     @after_this_request

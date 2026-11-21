@@ -11,11 +11,36 @@
 }
 .inventoryItem{
     border-style: solid;
+    border-color: #E4E6DF;
     border-radius: 25px;
+    margin-bottom: 10px;
+    padding: 10px;
 }
 .leaderboardListItem{
-    border-style: solid;
+    border-style: solid ;
+    border-color: #E4E6DF;
     border-radius: 25px;
+    height:41px;
+    margin-bottom: 10px;
+}
+.leaderboardListItem img {
+    max-width: 40px;
+    max-height: 40px;
+}
+.podiumText{
+    padding : 0;
+    margin : 0;
+    text-align: center;
+}
+.podiumImage {
+  display: block;
+  margin: auto;
+  width: 50%;
+}
+.leaderboard{
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
 }
 .expiry{
     background-color: #d1555fd5;
