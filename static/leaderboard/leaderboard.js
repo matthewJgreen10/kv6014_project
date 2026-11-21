@@ -11,7 +11,34 @@ async function LeaderBoard (){
         const data = await response.json();
         return data;
     }
+    async function allTime() {
+        const response = await fetch('/initialLeaderboard');
+        const data = await response.json();
+        leaderboard = data
+    }
+    async function monthly() {
+        const response = await fetch('/weeklyLeaderboard');
+        const data = await response.json();
+        leaderboard = data
+    }
+    async function daily() {
+        const response = await fetch('/dailyLeaderboard');
+        const data = await response.json();
+        leaderboard = data
+    }
     var leaderboard =  await requestLeaderboard()
+    const allTimeButton =document.createElement("button");
+    allTimeButton.onclick = function(){allTime()};
+    allTimeButton.textContent = "all Time"
+    document.body.appendChild(allTimeButton)
+    const monthlyButton =document.createElement("button");
+    monthlyButton.onclick = function(){monthly()};
+    monthlyButton.textContent = "all Time"
+    document.body.appendChild(monthlyButton)
+    const dailyButton =document.createElement("button");
+    dailyButton.onclick = function(){daily()};
+    dailyButton.textContent = "all Time"
+    document.body.appendChild(dailyButton)
     initList(leaderboard)
 }
 LeaderBoard();
