@@ -41,23 +41,23 @@ def insight():
   #  jsonResp = [{"id":1,"name":"John Stephens","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100},{"id":5,"name":"brian","score":100}]
    # return jsonify(jsonResp)
 
-@app.route('/weeklyLeaderboard', methods=['GET'])
-def weeklyLeaderboard():
-    @after_this_request
-    def add_header(response):
-        response.headers['Access-Control-Allow-Origin'] = '*'
-        return response
-    jsonResp = [{"id":1,"name":"weekly","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
-    return jsonify(jsonResp)
+#@app.route('/weeklyLeaderboard', methods=['GET'])
+#def weeklyLeaderboard():
+    #@after_this_request
+    #def add_header(response):
+        #response.headers['Access-Control-Allow-Origin'] = '*'
+        #return response
+    #jsonResp = [{"id":1,"name":"weekly","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
+    #return jsonify(jsonResp)
 
-@app.route('/dailyLeaderboard', methods=['GET'])
-def dailyLeaderboard():
-    @after_this_request
-    def add_header(response):
+#@app.route('/monthlyLeaderboard', methods=['GET'])
+#def dailyLeaderboard():
+    #@after_this_request
+    #def add_header(response):
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response
-    jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
-    return jsonify(jsonResp)
+    #jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
+    #return jsonify(jsonResp)
 
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():

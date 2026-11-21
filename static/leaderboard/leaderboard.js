@@ -20,7 +20,7 @@ async function LeaderBoard (){
         initList(leaderboard)
     }
     async function monthly() {
-        const response = await fetch('/monthlyLeaderboardand ');
+        const response = await fetch('/monthlyLeaderboard');
         const data = await response.json();
         leaderboard = data
         clearList()
@@ -51,7 +51,7 @@ async function LeaderBoard (){
     monthlyButton.textContent = "monthly"
     buttonContainer.appendChild(monthlyButton)
     const weeklyButton =document.createElement("button");
-    weeklyButton.onclick = function(){daily()};
+    weeklyButton.onclick = function(){weekly()};
     weeklyButton.textContent = "weekly"
     buttonContainer.appendChild(weeklyButton)
     document.body.appendChild(buttonContainer)
