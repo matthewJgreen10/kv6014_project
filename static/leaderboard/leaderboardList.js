@@ -4,6 +4,7 @@ import podiumItem from "./podium.js";
 function initList(leaderboard){
     const podiumContainer = document.createElement("div");
     podiumContainer.className = "row";
+    podiumContainer.id = "podium";
     document.body.appendChild(podiumContainer)
     //creates the list of inventory items
     const leaderboardList = document.createElement("ul");
