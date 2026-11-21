@@ -16,10 +16,10 @@ from flask import Blueprint, jsonify
 # NOTE: this table does not exist yet in Supabase. Change these names to
 # match whatever table the group creates for Eaten/Binned clicks.
 # ---------------------------------------------------------------------------
-ACTIONS_TABLE = "food_actions"
-USER_ID_COLUMN = "user_id"
+ACTIONS_TABLE = "Waste_log"
+USER_ID_COLUMN = "User_ID"
 USER_NAME_COLUMN = "user_name"
-ACTION_COLUMN = "action"
+ACTION_COLUMN = "Reason"
 
 
 def score_for_action(action):
