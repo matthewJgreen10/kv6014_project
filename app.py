@@ -32,6 +32,19 @@ def foodEntry():
 def insight(): 
    return render_template("insight.html")
 
+@app.route('/settings')
+def settings(): 
+   return render_template("settings.html")
+@app.route('/settings/account')
+def account(): 
+   return render_template("account.html")
+@app.route('/settings/notifications')
+def notifications(): 
+   return render_template("notifications.html")
+@app.route('/settings/about')
+def about(): 
+   return render_template("about.html")
+
 #@app.route('/initialLeaderboard', methods=['GET'])
 #def initialLeaderboard():
  #   @after_this_request
@@ -54,8 +67,8 @@ def insight():
 #def dailyLeaderboard():
     #@after_this_request
     #def add_header(response):
-        response.headers['Access-Control-Allow-Origin'] = '*'
-        return response
+        #response.headers['Access-Control-Allow-Origin'] = '*'
+        #return response
     #jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
     #return jsonify(jsonResp)
 
@@ -101,7 +114,9 @@ def signup():
                 }
             }
         })
+        
         return jsonify({'message': 'Account created', 'user': str(result.user.id)}), 201
+
     except Exception as e:
         return jsonify({'error': str(e)}), 400
 
@@ -118,6 +133,8 @@ def login():
             'email': email,
             'password': password
         })
+        global user_email
+        user_email = result.user.email
         return jsonify({
             'message': 'Login successful',
             'token': result.session.access_token,
