@@ -1,6 +1,7 @@
 from flask import Flask, render_template, request, redirect,jsonify,after_this_request
 from flask_cors import CORS
 from supabase import create_client
+from User import User
 app = Flask(__name__)
 CORS(app)
 
@@ -71,6 +72,14 @@ def about():
         #return response
     #jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
     #return jsonify(jsonResp)
+@app.route('/getUserName', methods=['GET'])
+def getUserName():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    jsonResp = [{"name":user.name}]
+    return jsonify(jsonResp)
 
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
@@ -84,7 +93,7 @@ def initialInventory():
     def add_header(response):
         response.headers['Access-Control-Allow-Origin'] = '*'
         return response
-    jsonResp = [{"id":0,"text":"Apples","expiry":"1 day to go"},{"id":1,"text": "Chicken Breasts","expiry":"2 days to go"}]
+    jsonResp = [{"id":0,"text":"Apples","expiry":"1"},{"id":1,"text": "Chicken Breasts","expiry":"2"}]
     return jsonify(jsonResp)# supabase connection
 SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
 SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
@@ -133,8 +142,8 @@ def login():
             'email': email,
             'password': password
         })
-        global user_email
-        user_email = result.user.email
+        global user
+        user = User(supabase,result.user.email)
         return jsonify({
             'message': 'Login successful',
             'token': result.session.access_token,
@@ -143,6 +152,9 @@ def login():
     except Exception as e:
         return jsonify({'error': str(e)}), 401
 
+@app.route('/loggout')
+def loggout():
+    return redirect('/login')
 
 # simple test route
 @app.route('/api/health', methods=['GET'])

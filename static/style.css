@@ -34,6 +34,11 @@
     max-width: 40px;
     max-height: 40px;
 }
+.leaderboard{
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+}
 .podiumText{
     padding : 0;
     margin : 0;
@@ -44,10 +49,15 @@
   margin: auto;
   width: 50%;
 }
-.leaderboard{
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
+.userText{
+    padding : 0;
+    margin : 0;
+    text-align: center;
+}
+.userImage {
+  display: block;
+  margin: auto;
+  width: 100px;
 }
 .expiry{
     background-color: #d1555fd5;

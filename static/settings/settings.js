@@ -11,7 +11,27 @@ function notifications(){
 function account(){
     location.href = "/settings/account";
 }
+function loggout(){
+    location.href = "/loggout";
+}
 
+async function getName() {
+    const response = await fetch('/getUserName');
+    const data = await response.json();
+    return data;
+}
+
+const userDisplay = document.createElement("div")
+const userText = document.createElement("p")
+const userData= await getName()
+const profileImage = document.createElement("img");
+profileImage.src="static/image/placeholder.png"
+profileImage.className = "userImage"
+userText.className = "userText"
+userText.textContent = userData[0].name
+userDisplay.appendChild(profileImage)
+userDisplay.appendChild(userText)
+document.body.appendChild(userDisplay)
 
 const accountButton =document.createElement("div");
 accountButton.className = "settingsButton"
@@ -46,7 +66,16 @@ aboutText.textContent = "Version & Help"
 aboutButton.appendChild(aboutText)
 document.body.appendChild(aboutButton);
 
-
+const loggoutButton =document.createElement("div");
+loggoutButton.className = "settingsButton"
+loggoutButton.onclick = function(){loggout()};
+const loggoutHeading = document.createElement("h2")
+loggoutHeading.textContent = "log out"
+loggoutButton.appendChild(loggoutHeading)
+const loggoutText = document.createElement("p")
+loggoutText.textContent = "exit"
+loggoutButton.appendChild(loggoutText)
+document.body.appendChild(loggoutButton);
 
 
 document.body.appendChild(Navbar());
