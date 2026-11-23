@@ -81,6 +81,15 @@ def getUserName():
     jsonResp = [{"name":user.name}]
     return jsonify(jsonResp)
 
+@app.route('/getEmail', methods=['GET'])
+def getEmail():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    jsonResp = [{"email":user.email}]
+    return jsonify(jsonResp)
+
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
     name = request.form.get("fnameForm")

@@ -40,7 +40,7 @@ const accountHeading = document.createElement("h2")
 accountHeading.textContent = "account"
 accountButton.appendChild(accountHeading)
 const accountText = document.createElement("p")
-accountText.textContent = "version and help"
+accountText.textContent = "email and password"
 accountButton.appendChild(accountText)
 document.body.appendChild(accountButton);
 
@@ -51,7 +51,7 @@ const notificationsHeading = document.createElement("h2")
 notificationsHeading.textContent = "notifications"
 notificationsButton.appendChild(notificationsHeading)
 const notificationsText = document.createElement("p")
-notificationsText.textContent = "email and password"
+notificationsText.textContent = "notifications settings"
 notificationsButton.appendChild(notificationsText)
 document.body.appendChild(notificationsButton);
 
