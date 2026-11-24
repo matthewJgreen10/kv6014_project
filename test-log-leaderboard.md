@@ -41,3 +41,43 @@ I called the route through Flask's test client, using the real Supabase connecti
 - The score rule (+1/−1) isn't confirmed by Matthew yet. Only `score_for_action()` would need to change.
 - The agreed long-term idea (flats competing on kg binned per person, with a weekly reset) needs extra columns (flat, weight, date). `build_leaderboard()` would then group by flat and filter by week.
 - No front-end test was done. Matthew's page was not run against this route, because his branch isn't merged.
+
+---
+
+# Rebuild: simple version (24 Nov 2026)
+
+## What changed and why
+
+| Change | Why |
+|---|---|
+| Deleted `leaderboard.py` (Blueprint, constants, `food_actions`) | Matthew asked for code that's simpler to read. The `food_actions` table never existed. |
+| Added `get_leaderboard(days=None)` plus three plain `@app.route` functions in `app.py` | Matthew's page now has buttons for all time, monthly and weekly. One small helper does all three, and `days` sets how far back it looks. |
+| It reads `Waste_log` (User_ID, Reason, Wasted_on) and `User` (User_id, name), then matches `User_ID` to `User_id` in Python | The real data is in these two tables in the FoodWaste project. It does two plain `select` queries, so nothing is written. |
+| Weekly is `Wasted_on` from 7 days ago to today, monthly is the last 30 days, and a log with no date only counts for all time | This matches Matthew's spec. A date that includes a time (e.g. `2026-11-20T10:30:00`) still works. |
+| Added a "TODO: team to agree one database" comment | `main` already points `app.py` at FoodWaste (`rbbbhq...`), so the leaderboard just reuses that connection, and no second client was needed. |
+| Rewrote the tests: 13 mocked tests and a fake client that returns `Waste_log` and `User` rows | The old tests checked functions that no longer exist. |
+
+## Runs
+
+| Run | Command | Result | What failed and why | What I changed | Re-test |
+|---|---|---|---|---|---|
+| R0 | `pytest -q` on the branch after updating from `main` | 6 failed, 10 passed | Someone on `main` had renamed the table and column constants to `Waste_log`/`Reason`, but the old tests still used `user_id`/`action` rows, so the scores came out as 0. The old design didn't match the real two-table data either. | Rebuilt it as described above | R1 |
+| R1 | `pytest -q` | **13 passed** | None | None | n/a |
+| R2 | Mutation check: I changed the date filter from `< cutoff` to `<= cutoff` (an off-by-one mistake) | 2 failed, 11 passed | The weekly and monthly tests caught that logs from exactly 7 or 30 days ago were dropped. Good: the boundary tests work. | Put back `< cutoff` | R3 |
+| R3 | `pytest -q` | **13 passed** | None | None | n/a |
+
+## Tests
+
+- **Scoring:** eaten +1, binned −1; " Eaten " and "BINNED" still count; an unknown reason scores 0.
+- **Empty list:** all three routes return 200 and `[]` when there are no logs.
+- **Sorting and ties:** highest score first with ids 1, 2, 3; ties go A to Z by name; a user missing from `User` shows as "Unknown".
+- **Time periods:** all time counts everything; monthly includes exactly 30 days ago but not 31; weekly includes exactly 7 days ago but not 8; a missing date only counts for all time.
+- **Safety:** only `select` is used on `Waste_log` and `User`; a database error returns 500 and `[]` on all three routes.
+
+## Final check against the real database: not done yet
+
+- **Status:** skipped for now. Only the 13 mocked tests have been run.
+- **Why:** the FoodWaste Supabase project blocks anonymous reads of `Waste_log` and `User` (a read-only `curl` with the publishable key returned `permission denied`, error 42501). Reads only work after a user logs in, which is the same way `User.py` works after `/api/login`.
+- **How to do it:** log in with a test account, open `/insight` and click all time, monthly and weekly. You could also log in first and then call the three routes.
+- **Expected result:** all time gives Tester 2 = 2 and Test User = −2; monthly gives the same; weekly gives only Tester 2 = 1.
+- **Note:** each Waste_log row counts as +1 or −1, and `Quantity` is ignored. If the real numbers don't match, check this first.
