@@ -137,6 +137,63 @@ SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
+# ---------------- Daily quiz (SCRUM-46) ----------------
+# Reads Daily_questions(question_id, question_text, category, active_date)
+# and saves answers to Question_Response(user_id, question_id, answer, answered_on).
+# TODO (team): Daily_questions has no correct answer or options yet. Add a text column
+# "correct_answer" (and optionally "options"), and change question_text from int8 to text.
+CORRECT_ANSWER_COLUMN = "correct_answer"  # ASSUMED column, does not exist yet
+POINTS_FOR_CORRECT = 1  # same size as one "eaten" on the leaderboard
+
+def is_correct(given, correct):
+    """Compare answers ignoring case and spaces at the ends."""
+    return str(given).strip().lower() == str(correct).strip().lower()
+
+@app.route('/dailyQuiz', methods=['GET'])
+def dailyQuiz():
+    try:
+        rows = (supabase.table("Daily_questions").select("*")
+                .eq("active_date", date.today().isoformat()).execute().data)
+        # never send the correct answer to the browser
+        return jsonify([{"question_id": q["question_id"],
+                         "question_text": q["question_text"],
+                         "category": q.get("category"),
+                         "options": q.get("options") or []}  # empty until the team adds options
+                        for q in rows])  # [] means no question today
+    except Exception as error:
+        print(f"Daily quiz error: {error}")
+        return jsonify([]), 500
+
+@app.route('/submitQuiz', methods=['POST'])
+def submitQuiz():
+    data = request.get_json(silent=True) or {}
+    user_id, question_id, answer = data.get("user_id"), data.get("question_id"), data.get("answer")
+    if user_id is None or question_id is None or answer is None:
+        return jsonify({"error": "user_id, question_id and answer are required"}), 400
+    try:
+        rows = (supabase.table("Daily_questions").select("*")
+                .eq("question_id", question_id).execute().data)
+        if not rows:
+            return jsonify({"error": "question not found"}), 404
+        correct_answer = rows[0].get(CORRECT_ANSWER_COLUMN)
+        if correct_answer is None:
+            return jsonify({"error": "this question has no correct answer saved yet"}), 500
+
+        correct = is_correct(answer, correct_answer)
+        # save the user's answer (the only write in this feature)
+        supabase.table("Question_Response").insert({
+            "user_id": user_id,
+            "question_id": question_id,
+            "answer": str(answer),
+            "answered_on": date.today().isoformat(),
+        }).execute()
+        # TODO (team): no score column on User yet, so points are only returned, not stored
+        return jsonify({"correct": correct, "points": POINTS_FOR_CORRECT if correct else 0})
+    except Exception as error:
+        print(f"Submit quiz error: {error}")
+        return jsonify({"error": "could not mark the answer"}), 500
+
+
 # signup route
 @app.route('/api/signup', methods=['POST'])
 def signup():
