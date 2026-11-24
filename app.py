@@ -89,6 +89,19 @@ def getEmail():
         return response
     jsonResp = [{"email":user.email}]
     return jsonify(jsonResp)
+@app.route('/getTip', methods=['GET'])
+def getTip():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    try:
+        response = (
+                supabase.table("Educational_PopUp").select("*").execute())
+        return jsonify(response.data[0])
+    except Exception as error:  # database down, table missing, etc.
+        print(f"could not read from Supabase: {error}")
+        return jsonify({"error": str(error)}), 500
 
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
@@ -106,6 +119,7 @@ def initialInventory():
     return jsonify(jsonResp)# supabase connection
 SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
 SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
+global supabase
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 # leaderboard route (SCRUM-48), reuses the supabase connection above
