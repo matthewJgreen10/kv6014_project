@@ -1,157 +1,166 @@
-"""Tests for the leaderboard backend (SCRUM-48).
+"""Tests for the leaderboard routes (SCRUM-48).
 
-These tests never touch the real Supabase database. The route tests swap the
-real client for a MagicMock that returns fake rows.
+The real Supabase is never used: each test swaps app.supabase for a fake
+that returns made-up Waste_log and User rows.
 """
+from datetime import date, timedelta
 from unittest.mock import MagicMock
 
-import pytest
-
 import app as app_module
-from leaderboard import build_leaderboard, score_for_action
+
+TODAY = date.today()
 
 
-# ---------- helpers ----------
-
-def row(user_id, name, action):
-    """One fake row from the food_actions table."""
-    return {"user_id": user_id, "user_name": name, "action": action}
+def days_ago(n):
+    return (TODAY - timedelta(days=n)).isoformat()
 
 
-def fake_supabase(rows=None, error=None):
-    """A mocked Supabase client: client.table(...).select(...).execute()."""
+def log(user_id, reason, wasted_on):
+    """One fake Waste_log row."""
+    return {"User_ID": user_id, "Reason": reason, "Wasted_on": wasted_on}
+
+
+USERS = [
+    {"User_id": 1, "name": "Amy"},
+    {"User_id": 2, "name": "Ben"},
+    {"User_id": 3, "name": "Cat"},
+]
+
+
+def fake_supabase(logs, users=USERS, error=None):
+    """Fake client: table("Waste_log") gives logs, table("User") gives users."""
     client = MagicMock()
-    query = client.table.return_value.select.return_value
-    if error is not None:
-        query.execute.side_effect = error
-    else:
-        query.execute.return_value = MagicMock(data=rows)
+
+    def table(name):
+        t = MagicMock()
+        if error:
+            t.select.return_value.execute.side_effect = error
+        else:
+            data = logs if name == "Waste_log" else users
+            t.select.return_value.execute.return_value = MagicMock(data=data)
+        return t
+
+    client.table.side_effect = table
     return client
 
 
-@pytest.fixture
-def client(monkeypatch):
-    """Flask test client whose Supabase connection can be replaced per test."""
-    app_module.app.config["TESTING"] = True
-
-    def make(supabase_mock):
-        monkeypatch.setattr(app_module, "supabase", supabase_mock)
-        return app_module.app.test_client()
-
-    return make
+def get(monkeypatch, url, logs, **kwargs):
+    """Call a route with fake data and return (status, json)."""
+    monkeypatch.setattr(app_module, "supabase", fake_supabase(logs, **kwargs))
+    response = app_module.app.test_client().get(url)
+    return response.status_code, response.get_json()
 
 
-# ---------- scoring rule ----------
+# ---------- scoring ----------
 
-def test_eaten_scores_plus_one():
-    assert score_for_action("eaten") == 1
-
-
-def test_binned_scores_minus_one():
-    assert score_for_action("binned") == -1
-
-
-def test_unknown_action_scores_zero():
-    assert score_for_action("frozen") == 0
-    assert score_for_action(None) == 0
+def test_eaten_is_plus_one_and_binned_is_minus_one(monkeypatch):
+    logs = [log(1, "eaten", days_ago(1)), log(1, "eaten", days_ago(1)), log(1, "binned", days_ago(1))]
+    status, data = get(monkeypatch, "/initialLeaderboard", logs)
+    assert status == 200
+    assert data == [{"id": 1, "name": "Amy", "score": 1}]
 
 
-def test_action_is_case_and_space_insensitive():
-    assert score_for_action(" Eaten ") == 1
-    assert score_for_action("BINNED") == -1
+def test_reason_ignores_capitals_and_spaces(monkeypatch):
+    logs = [log(1, " Eaten ", days_ago(1)), log(2, "BINNED", days_ago(1))]
+    _, data = get(monkeypatch, "/initialLeaderboard", logs)
+    assert [p["score"] for p in data] == [1, -1]
 
 
-# ---------- building the leaderboard ----------
-
-def test_empty_list_gives_empty_leaderboard():
-    assert build_leaderboard([]) == []
-
-
-def test_none_gives_empty_leaderboard():
-    assert build_leaderboard(None) == []
+def test_unknown_reason_scores_zero(monkeypatch):
+    _, data = get(monkeypatch, "/initialLeaderboard", [log(1, "frozen", days_ago(1))])
+    assert data == [{"id": 1, "name": "Amy", "score": 0}]
 
 
-def test_scores_add_up_per_person():
-    rows = [
-        row("u1", "Amy", "eaten"),
-        row("u1", "Amy", "eaten"),
-        row("u1", "Amy", "binned"),
+# ---------- empty list ----------
+
+def test_no_logs_gives_empty_list(monkeypatch):
+    for url in ["/initialLeaderboard", "/weeklyLeaderboard", "/monthlyLeaderboard"]:
+        assert get(monkeypatch, url, []) == (200, [])
+
+
+# ---------- sorting and ties ----------
+
+def test_sorted_highest_first_with_rank_ids(monkeypatch):
+    logs = [
+        log(1, "binned", days_ago(1)),
+        log(2, "eaten", days_ago(1)), log(2, "eaten", days_ago(1)),
+        log(3, "eaten", days_ago(1)),
     ]
-    assert build_leaderboard(rows) == [{"id": 1, "name": "Amy", "score": 1}]
-
-
-def test_sorted_highest_score_first():
-    rows = [
-        row("u1", "Amy", "binned"),
-        row("u2", "Ben", "eaten"),
-        row("u2", "Ben", "eaten"),
-        row("u3", "Cat", "eaten"),
-    ]
-    result = build_leaderboard(rows)
-    assert [p["name"] for p in result] == ["Ben", "Cat", "Amy"]
-    assert [p["score"] for p in result] == [2, 1, -1]
-
-
-def test_ties_are_ordered_by_name_and_ids_stay_in_order():
-    rows = [
-        row("u1", "Zoe", "eaten"),
-        row("u2", "Adam", "eaten"),
-        row("u3", "Mia", "eaten"),
-    ]
-    result = build_leaderboard(rows)
-    assert [p["name"] for p in result] == ["Adam", "Mia", "Zoe"]
-    assert [p["id"] for p in result] == [1, 2, 3]
-
-
-def test_people_with_the_same_name_are_kept_apart():
-    rows = [row("u1", "Sam", "eaten"), row("u2", "Sam", "binned")]
-    result = build_leaderboard(rows)
-    assert [p["score"] for p in result] == [1, -1]
-
-
-def test_missing_name_shows_unknown():
-    rows = [row("u1", None, "eaten")]
-    assert build_leaderboard(rows)[0]["name"] == "Unknown"
-
-
-def test_each_entry_has_exactly_id_name_score():
-    result = build_leaderboard([row("u1", "Amy", "eaten")])
-    assert set(result[0].keys()) == {"id", "name", "score"}
-
-
-# ---------- the Flask route (mocked database) ----------
-
-def test_route_returns_sorted_json(client):
-    rows = [
-        row("u1", "Amy", "binned"),
-        row("u2", "Ben", "eaten"),
-    ]
-    response = client(fake_supabase(rows)).get("/initialLeaderboard")
-    assert response.status_code == 200
-    assert response.get_json() == [
-        {"id": 1, "name": "Ben", "score": 1},
-        {"id": 2, "name": "Amy", "score": -1},
+    _, data = get(monkeypatch, "/initialLeaderboard", logs)
+    assert data == [
+        {"id": 1, "name": "Ben", "score": 2},
+        {"id": 2, "name": "Cat", "score": 1},
+        {"id": 3, "name": "Amy", "score": -1},
     ]
 
 
-def test_route_with_empty_table_returns_empty_list(client):
-    response = client(fake_supabase([])).get("/initialLeaderboard")
-    assert response.status_code == 200
-    assert response.get_json() == []
+def test_ties_are_in_name_order(monkeypatch):
+    logs = [log(3, "eaten", days_ago(1)), log(1, "eaten", days_ago(1)), log(2, "eaten", days_ago(1))]
+    _, data = get(monkeypatch, "/initialLeaderboard", logs)
+    assert [p["name"] for p in data] == ["Amy", "Ben", "Cat"]
+    assert [p["id"] for p in data] == [1, 2, 3]
 
 
-def test_route_only_reads_from_the_database(client):
-    mock = fake_supabase([])
-    client(mock).get("/initialLeaderboard")
-    mock.table.assert_called_once_with("food_actions")
-    mock.table.return_value.select.assert_called_once()
-    mock.table.return_value.insert.assert_not_called()
-    mock.table.return_value.update.assert_not_called()
-    mock.table.return_value.delete.assert_not_called()
+def test_user_missing_from_user_table_shows_unknown(monkeypatch):
+    _, data = get(monkeypatch, "/initialLeaderboard", [log(99, "eaten", days_ago(1))])
+    assert data == [{"id": 1, "name": "Unknown", "score": 1}]
 
 
-def test_route_database_error_returns_500_and_empty_list(client):
-    mock = fake_supabase(error=Exception("database is down"))
-    response = client(mock).get("/initialLeaderboard")
-    assert response.status_code == 500
-    assert response.get_json() == []
+# ---------- all time / weekly / monthly ----------
+
+TIMED_LOGS = [
+    log(1, "eaten", days_ago(0)),    # today
+    log(1, "eaten", days_ago(7)),    # exactly 7 days ago: still in the week
+    log(2, "eaten", days_ago(8)),    # last month, not last week
+    log(2, "eaten", days_ago(30)),   # exactly 30 days ago: still in the month
+    log(3, "binned", days_ago(31)),  # older than a month
+    log(3, "binned", None),          # no date: only counts for all time
+]
+
+
+def test_all_time_counts_everything(monkeypatch):
+    _, data = get(monkeypatch, "/initialLeaderboard", TIMED_LOGS)
+    assert [(p["name"], p["score"]) for p in data] == [("Amy", 2), ("Ben", 2), ("Cat", -2)]
+
+
+def test_monthly_only_counts_last_30_days(monkeypatch):
+    _, data = get(monkeypatch, "/monthlyLeaderboard", TIMED_LOGS)
+    assert [(p["name"], p["score"]) for p in data] == [("Amy", 2), ("Ben", 2)]
+
+
+def test_weekly_only_counts_last_7_days(monkeypatch):
+    _, data = get(monkeypatch, "/weeklyLeaderboard", TIMED_LOGS)
+    assert [(p["name"], p["score"]) for p in data] == [("Amy", 2)]
+
+
+def test_wasted_on_with_a_time_still_works(monkeypatch):
+    logs = [log(1, "eaten", days_ago(1) + "T10:30:00")]
+    _, data = get(monkeypatch, "/weeklyLeaderboard", logs)
+    assert data == [{"id": 1, "name": "Amy", "score": 1}]
+
+
+# ---------- read only and errors ----------
+
+def test_only_reads_from_the_database(monkeypatch):
+    fake = fake_supabase([log(1, "eaten", days_ago(1))])
+    tables = []
+    original = fake.table.side_effect
+
+    def spy(name):
+        t = original(name)
+        tables.append(t)
+        return t
+
+    fake.table.side_effect = spy
+    monkeypatch.setattr(app_module, "supabase", fake)
+    app_module.app.test_client().get("/initialLeaderboard")
+    assert [c.args[0] for c in fake.table.call_args_list] == ["Waste_log", "User"]
+    for t in tables:
+        t.insert.assert_not_called()
+        t.update.assert_not_called()
+        t.delete.assert_not_called()
+
+
+def test_database_error_returns_500_and_empty_list(monkeypatch):
+    for url in ["/initialLeaderboard", "/weeklyLeaderboard", "/monthlyLeaderboard"]:
+        assert get(monkeypatch, url, [], error=Exception("database is down")) == (500, [])
