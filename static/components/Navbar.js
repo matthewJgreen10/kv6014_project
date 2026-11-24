@@ -9,7 +9,7 @@ function Navbar(){
       <a href="/inventory"><img src="static/image/Fridge_Inactive.png" alt="Fridge Icon"></a>
       <a href="/foodentry"><img src="static/image/Add_Food_Inactive.png" alt="Add Food Icon"></a>
       <a href="/insight" ><img src="static/image/Insight_Inactive.png" alt="Insight Icon"></a>
-      <a href="/" ><img src="static/image/Settings_Inactive.png" alt="Settings Icon"></a>
+      <a href="/settings" ><img src="static/image/Settings_Inactive.png" alt="Settings Icon"></a>
     </div>
     `;
 
