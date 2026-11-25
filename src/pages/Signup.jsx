@@ -94,6 +94,9 @@ function Signup() {
         Already have an account?{' '}
         <a href="#" onClick={() => navigate('/')}>Sign in</a>
       </p>
+      <button type="button" className="btn-primary">
+        Authentication
+      </button>
     </div>
   )
 }
