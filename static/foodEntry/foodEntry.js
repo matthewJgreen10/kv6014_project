@@ -23,6 +23,7 @@ page.appendChild(manualButton);
 
 function addFood(food) {
     const foods = JSON.parse(localStorage.getItem("foods")) || [];
+    food.id = Date.now();
     foods.push(food);
     localStorage.setItem("foods", JSON.stringify(foods));
     alert(food.text + " added!");
