@@ -9,6 +9,25 @@ SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_rYZHj50517aIWUApOs
 supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
+def authenticate_supabase():
+    """Sign in with environment credentials for authenticated operations."""
+    email = os.environ.get("SUPABASE_EMAIL", "").strip()
+    password = os.environ.get("SUPABASE_PASSWORD", "")
+
+    if not email or not password:
+        raise RuntimeError(
+            "Set SUPABASE_EMAIL and SUPABASE_PASSWORD before submitting inventory."
+        )
+
+    try:
+        supabase.auth.sign_in_with_password({
+            "email": email,
+            "password": password,
+        })
+    except Exception as error:
+        raise RuntimeError(f"Supabase sign-in failed: {error}") from error
+
+
 class Inventory:
     """Manage products and stock in the Product table"""
 

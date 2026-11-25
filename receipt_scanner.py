@@ -4,7 +4,7 @@ import uuid
 
 from flask import Flask, render_template_string, request
 
-from inventory import supabase
+from inventory import authenticate_supabase, supabase
 
 app = Flask(__name__)
 UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "uploads", "receipts")
@@ -114,10 +114,11 @@ def receipt_page():
         return render_template_string(PAGE)
 
     try:
+        authenticate_supabase()
         image = request.files.get("image")
         receipt_filename = save_receipt_image(image)
         save_receipt_item(request.form)
-    except ValueError as error:
+    except (ValueError, RuntimeError) as error:
         return render_template_string(PAGE, error=str(error)), 400
 
     return render_template_string(

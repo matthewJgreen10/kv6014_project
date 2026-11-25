@@ -7,9 +7,10 @@ import cv2
 import numpy as np
 from flask import Flask, render_template_string, request
 
-from inventory import supabase
+from inventory import authenticate_supabase, supabase
 
 app = Flask(__name__)
+
 
 PAGE = """
 <!doctype html>
@@ -34,17 +35,20 @@ PAGE = """
   <form method="post" enctype="multipart/form-data">
     <label for="image">Barcode photo</label>
     <input id="image" name="image" type="file" accept="image/*"
-           capture="environment" required>
-    <label for="name">Product name (optional)</label>
-    <input id="name" name="name">
-    <label for="category">Category (optional)</label>
-    <input id="category" name="category">
+           capture="environment">
+    <label for="barcode">Barcode number ( fallback)</label>
+    <input id="barcode" name="barcode" inputmode="numeric"
+           placeholder="3017620422003">
+    <label for="name">Product name</label>
+    <input id="name" name="name" value="{{ name or '' }}">
+    <label for="category">Category</label>
+    <input id="category" name="category" value="{{ category or '' }}">
     <label for="shelf_life_days">Typical shelf life (days)</label>
     <input id="shelf_life_days" name="shelf_life_days" type="number"
            min="1" step="1" required>
-    <label for="expiry_date">Expiry date</label>
-    <input id="expiry_date" name="expiry_date" type="date" required>
-    <label for="quantity">Quantity</label>
+    <label for="expiry_date">Expiry date (not saved yet)</label>
+    <input id="expiry_date" name="expiry_date" type="date">
+    <label for="quantity">Quantity (not saved yet)</label>
     <input id="quantity" name="quantity" type="number" min="1" step="1"
            value="1" required>
     <button type="submit">Scan and add product</button>
@@ -66,13 +70,30 @@ def decode_barcode(image_bytes: bytes) -> str:
     if image is None:
         raise ValueError("The uploaded file is not a readable image.")
 
-    detector = cv2.barcode_BarcodeDetector()
-    _, decoded_values, _, _ = detector.detectAndDecodeWithType(image)
-    for value in decoded_values or ():
-        if value:
-            return value
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    _, thresholded = cv2.threshold(
+        gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU
+    )
 
-    raise ValueError("No readable barcode was found in the image.")
+    height, width = gray.shape
+    scale = 3 if max(height, width) < 1200 else 1
+    variants = []
+    if scale > 1:
+        variants.append(cv2.resize(gray, None, fx=scale, fy=scale,
+                                   interpolation=cv2.INTER_CUBIC))
+    variants.extend([gray, thresholded])
+
+    detector = cv2.barcode_BarcodeDetector()
+    for variant in variants:
+        _, decoded_values, _, _ = detector.detectAndDecodeWithType(variant)
+        for value in decoded_values or ():
+            if value:
+                return value
+
+    raise ValueError(
+        "No readable barcode was found. Try closer, flatter, brighter lighting "
+        "with all bars in frame, or enter the barcode number below."
+    )
 
 
 def lookup_product(barcode: str):
@@ -116,6 +137,7 @@ def add_product_from_image(
     shelf_life_days: int,
     expiry_date: str,
     quantity: int,
+    barcode: str = "",
 ):
     """Decode a mobile photo and insert the product into Supabase."""
     if shelf_life_days <= 0 or quantity <= 0:
@@ -125,7 +147,9 @@ def add_product_from_image(
     except ValueError as error:
         raise ValueError("Expiry date must use YYYY-MM-DD format.") from error
 
-    barcode = decode_barcode(image_bytes)
+    barcode = barcode.strip() if barcode else decode_barcode(image_bytes)
+    if not barcode:
+        raise ValueError("Enter a barcode number or upload a barcode photo.")
 
     known_product = lookup_product(barcode)
     if known_product:
@@ -139,12 +163,9 @@ def add_product_from_image(
         )
 
     product = {
-        "barcode": barcode,
         "name": name.strip(),
         "category": category.strip(),
         "typical_shelf_life_days": shelf_life_days,
-        "expiry_date": expiry_date,
-        "quantity": quantity,
     }
     response = supabase.table("Product").insert(product).execute()
     if not response.data:
@@ -159,8 +180,12 @@ def scanner_page():
         return render_template_string(PAGE)
 
     image = request.files.get("image")
-    if image is None or not image.filename:
-        return render_template_string(PAGE, error="Choose a barcode photo."), 400
+    barcode = request.form.get("barcode", "").strip()
+    if (image is None or not image.filename) and not barcode:
+        return render_template_string(
+            PAGE,
+            error="Choose a barcode photo or enter the barcode number.",
+        ), 400
 
     try:
         shelf_life_days = int(request.form.get("shelf_life_days", ""))
@@ -171,21 +196,49 @@ def scanner_page():
             error="Shelf life and quantity must be whole numbers.",
         ), 400
 
+    name = request.form.get("name", "").strip()
+    category = request.form.get("category", "").strip()
+
+    if barcode and (not name or not category):
+        try:
+            known_product = lookup_product(barcode)
+            if known_product:
+                name = name or known_product["name"]
+                category = category or known_product["category"]
+        except RuntimeError:
+            pass
+
     try:
+        authenticate_supabase()
         barcode, _ = add_product_from_image(
-            image_bytes=image.read(),
-            name=request.form.get("name", ""),
-            category=request.form.get("category", ""),
+            image_bytes=image.read() if image and image.filename else b"",
+            name=name,
+            category=category,
             shelf_life_days=shelf_life_days,
             expiry_date=request.form.get("expiry_date", ""),
             quantity=quantity,
+            barcode=barcode,
         )
-    except ValueError as error:
-        return render_template_string(PAGE, error=str(error)), 400
+    except (ValueError, RuntimeError) as error:
+        return render_template_string(
+            PAGE,
+            error=str(error),
+            name=name,
+            category=category,
+        ), 400
+    except Exception as error:
+        return render_template_string(
+            PAGE,
+            error=f"Inventory save failed: {error}",
+            name=name,
+            category=category,
+        ), 500
 
     return render_template_string(
         PAGE,
         message=f"Product saved with barcode {barcode}.",
+        name=name,
+        category=category,
     )
 
 
