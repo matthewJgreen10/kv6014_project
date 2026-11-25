@@ -1,4 +1,7 @@
 from datetime import date
+import json
+from urllib.parse import quote
+from urllib.request import Request, urlopen
 
 import cv2
 import numpy as np
@@ -32,10 +35,10 @@ PAGE = """
     <label for="image">Barcode photo</label>
     <input id="image" name="image" type="file" accept="image/*"
            capture="environment" required>
-    <label for="name">Product name</label>
-    <input id="name" name="name" required>
-    <label for="category">Category</label>
-    <input id="category" name="category" required>
+    <label for="name">Product name (optional)</label>
+    <input id="name" name="name">
+    <label for="category">Category (optional)</label>
+    <input id="category" name="category">
     <label for="shelf_life_days">Typical shelf life (days)</label>
     <input id="shelf_life_days" name="shelf_life_days" type="number"
            min="1" step="1" required>
@@ -72,6 +75,40 @@ def decode_barcode(image_bytes: bytes) -> str:
     raise ValueError("No readable barcode was found in the image.")
 
 
+def lookup_product(barcode: str):
+    """Look up a barcode in Open Food Facts and return name/category values."""
+    url = (
+        "https://world.openfoodfacts.org/api/v2/product/"
+        f"{quote(barcode, safe='')}.json"
+        "?fields=product_name,categories_tags"
+    )
+    request = Request(
+        url,
+        headers={
+            "User-Agent": "InventoryApp/1.0 ( food inventory )",
+        },
+    )
+
+    try:
+        with urlopen(request, timeout=10) as response:
+            data = json.loads(response.read().decode("utf-8"))
+    except Exception as error:
+        raise RuntimeError("Open Food Facts could not be reached.") from error
+
+    if data.get("status") != 1:
+        return None
+
+    product = data.get("product", {})
+    name = product.get("product_name", "").strip()
+    categories = product.get("categories_tags", [])
+
+    category = ""
+    if categories:
+        category = categories[0].replace("en:", "", 1).replace("-", " ").strip()
+
+    return {"name": name, "category": category}
+
+
 def add_product_from_image(
     image_bytes: bytes,
     name: str,
@@ -81,8 +118,6 @@ def add_product_from_image(
     quantity: int,
 ):
     """Decode a mobile photo and insert the product into Supabase."""
-    if not name.strip() or not category.strip():
-        raise ValueError("Product name and category are required.")
     if shelf_life_days <= 0 or quantity <= 0:
         raise ValueError("Shelf life and quantity must be greater than zero.")
     try:
@@ -91,6 +126,18 @@ def add_product_from_image(
         raise ValueError("Expiry date must use YYYY-MM-DD format.") from error
 
     barcode = decode_barcode(image_bytes)
+
+    known_product = lookup_product(barcode)
+    if known_product:
+        name = name.strip() or known_product["name"]
+        category = category.strip() or known_product["category"]
+
+    if not name or not category:
+        raise ValueError(
+            "The barcode was found, but product name and category could not "
+            "be filled automatically. Enter them in the form."
+        )
+
     product = {
         "barcode": barcode,
         "name": name.strip(),
