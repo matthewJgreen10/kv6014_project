@@ -1,10 +1,14 @@
 from datetime import date
+import os
+import uuid
 
 from flask import Flask, render_template_string, request
 
 from inventory import supabase
 
 app = Flask(__name__)
+UPLOAD_FOLDER = os.path.join(os.path.dirname(__file__), "uploads", "receipts")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
 
 PAGE = """
 <!doctype html>
@@ -23,10 +27,14 @@ PAGE = """
 </head>
 <body>
   <h1>Add a product from a receipt</h1>
-  <p>Enter one product at a time. This simple form does not scan or read the receipt.</p>
+  <p>Take or upload a receipt photo, then confirm the product details below.</p>
   {% if message %}<p class="message" role="status">{{ message }}</p>{% endif %}
   {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
-  <form method="post">
+  <form method="post" enctype="multipart/form-data">
+    <label for="image">Receipt photo</label>
+    <input id="image" name="image" type="file" accept="image/*"
+           capture="environment" required>
+
     <label for="name">Product name</label>
     <input id="name" name="name" required>
 
@@ -49,6 +57,20 @@ PAGE = """
 </body>
 </html>
 """
+
+
+def save_receipt_image(image):
+    """Save an uploaded receipt photo locally and return its filename."""
+    if not image or not image.filename:
+        raise ValueError("Choose a receipt photo.")
+
+    extension = os.path.splitext(image.filename)[1].lower()
+    if extension not in {".jpg", ".jpeg", ".png", ".webp", ".heic"}:
+        raise ValueError("Upload a JPG, PNG, WebP, or HEIC image.")
+
+    filename = f"{uuid.uuid4().hex}{extension}"
+    image.save(os.path.join(UPLOAD_FOLDER, filename))
+    return filename
 
 
 def save_receipt_item(form):
@@ -92,11 +114,16 @@ def receipt_page():
         return render_template_string(PAGE)
 
     try:
+        image = request.files.get("image")
+        receipt_filename = save_receipt_image(image)
         save_receipt_item(request.form)
     except ValueError as error:
         return render_template_string(PAGE, error=str(error)), 400
 
-    return render_template_string(PAGE, message="Product added to inventory.")
+    return render_template_string(
+        PAGE,
+        message=f"Receipt saved as {receipt_filename}. Product added to inventory.",
+    )
 
 
 if __name__ == "__main__":
