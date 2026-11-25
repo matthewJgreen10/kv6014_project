@@ -86,6 +86,10 @@ function Login() {
         {' · '}
         <a href="#" onClick={(e) => e.preventDefault()}>Forgot password?</a>
       </p>
+      
+      <button type="button" className="btn-primary">
+        Authentication
+      </button>
     </div>
   )
 }
