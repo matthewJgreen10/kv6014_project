@@ -2,6 +2,9 @@ from flask import Flask, render_template, request, redirect,jsonify,after_this_r
 from flask_cors import CORS
 from supabase import create_client
 from User import User
+import matplotlib.pyplot as plt
+import numpy as np
+from datetime import datetime
 app = Flask(__name__)
 CORS(app)
 
@@ -72,6 +75,31 @@ def about():
         #return response
     #jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
     #return jsonify(jsonResp)
+def generateWeeklyGraph():
+    print(user.id)
+    response = (supabase.table("Waste_log").select("*").eq("User_ID",user.id).execute())
+    print(response.data)
+    data = [0,0,0,0,0,0,0]
+    for i in response.data:
+        date = i["Wasted_on"]
+        ans = datetime.strptime(date, "%Y-%m-%d")
+        x = ans.weekday()
+        data[x] = data[x] + i["Quantity"]
+    days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+    plt.bar(days, data)
+    plt.savefig('static/image/plot.png')
+@app.route('/generateWeeklyGraphHome', methods=['GET'])
+def generateWeeklyGraphHome():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    try:
+        generateWeeklyGraph()
+        jsonResp = [{"success":"True"}]
+    except:
+        jsonResp = [{"success":"False"}]
+    return jsonify(jsonResp)
 @app.route('/getUserName', methods=['GET'])
 def getUserName():
     @after_this_request

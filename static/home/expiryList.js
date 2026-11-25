@@ -1,14 +1,11 @@
 import expiriyListItem from "./expiryItem.js";
 async function getInventory() {
-    console.log("attempt")
     const response = await fetch('/initialInventory');
     const data = await response.json();
-    console.log(data)
     return data;
 }
 
 async function initList() {
-    console.log("init")
     var inventory = await getInventory()
     const expiriyContainer = document.createElement("div");
     const expiriytext = document.createElement("div");

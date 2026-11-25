@@ -5,7 +5,7 @@ function expiriyListItem(textName,expiry){
     const container = document.createElement("div");
     container.className = "expiryItem";
     const expiryImage= document.createElement("img")
-    expiryImage.src = "static/image/expiryMeat.png"
+    expiryImage.src = "static/image/expiry/expiryMeat.png"
     container.appendChild(expiryImage)
     const label = document.createElement("div");
     label.textContent = textName
