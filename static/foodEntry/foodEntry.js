@@ -1,10 +1,14 @@
 import Navbar from "../components/Navbar.js";
-import FoodForm from "../components/FoodForm.js";
+import FoodForm from "./foodForm.js";
 
 document.body.appendChild(Navbar());
 
 const page = document.createElement("div");
 page.className = "foodEntryPage";
+
+const heading = document.createElement("h2");
+heading.textContent = "Add Your Food";
+page.appendChild(heading);
 
 // barcode,receipt and manual buttons
 const barcodeButton = document.createElement("button");

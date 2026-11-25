@@ -7,10 +7,6 @@ function FoodForm(addFood) {
     const container = document.createElement("div");
     container.className = "foodForm";
 
-    const heading = document.createElement("h2");
-    heading.textContent = "Add Your Food";
-    container.appendChild(heading);
-
     // food name
     const nameLabel = document.createElement("label");
     nameLabel.textContent = "Food Name";
