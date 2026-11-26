@@ -18,7 +18,8 @@ function ResetPassword() {
             alert('Password must be at least 8 characters long.')
             return
         }
-alert('Password reset functionality is not connected yet.')
+// for demonstration purposes, no password is changed.
+navigate('/password-changed')
     }
 
     return (

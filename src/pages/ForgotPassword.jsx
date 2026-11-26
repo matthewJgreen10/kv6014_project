@@ -5,33 +5,16 @@ function ForgotPassword() {
     const [email, setEmail] = useState('')
     const navigate = useNavigate()
 
-async function handleSubmit(e) {
+function handleSubmit(e) {
     e.preventDefault()
-    try {
-        const response = await fetch('http://localhost:5000/api/forgot-password', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({ email })
-        })
 
-        const data = await response.json()
-
-        if (!response.ok) {
-            alert(data.error || 'Something went wrong. Please try again later.')
-            return
-        }
-        alert(data.message)
-
-        navigate('/verify-code', {
-            state: { email }
-        })
-
-    } catch (error) {
-        alert('Could not connect to server.')
-    }
-        }
+    // For demonstration purposes, no email is being sent.
+    navigate('/verify-code', {
+        state: {email}
+    })
+}
+    
+    
     
     
 
