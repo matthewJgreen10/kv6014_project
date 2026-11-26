@@ -84,7 +84,7 @@ function Login() {
       <p className="bottom-links">
         <a href="#" onClick={() => navigate('/signup')}>Create new account</a>
         {' · '}
-        <a href="#" onClick={(e) => e.preventDefault()}>Forgot password?</a>
+        <a href="/forgot-password">Forgot password?</a>
       </p>
       
       <button type="button" className="btn-primary">
