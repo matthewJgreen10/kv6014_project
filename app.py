@@ -23,6 +23,10 @@ def loginPage():
 @app.route('/signup')
 def signupPage():
    return render_template("signup.html")
+
+@app.route('/verify')
+def verifyPage():
+   return render_template("verify.html")
   
 @app.route('/inventory')
 def inventory():
@@ -199,8 +203,42 @@ def signup():
             }
         })
         
-        return jsonify({'message': 'Account created', 'user': str(result.user.id)}), 201
+        return jsonify({'message': 'Account created. Check your email for the verification code.', 'user': str(result.user.id)}), 201
 
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+
+# verify OTP route
+@app.route('/api/verify', methods=['POST'])
+def verify_otp():
+    data = request.get_json()
+    email = data.get('email')
+    token = data.get('token')
+
+    try:
+        result = supabase.auth.verify_otp({
+            'email': email,
+            'token': token,
+            'type': 'signup'
+        })
+        return jsonify({'message': 'Email verified successfully'}), 200
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+
+# resend OTP route
+@app.route('/api/resend-otp', methods=['POST'])
+def resend_otp():
+    data = request.get_json()
+    email = data.get('email')
+
+    try:
+        supabase.auth.resend({
+            'type': 'signup',
+            'email': email
+        })
+        return jsonify({'message': 'Verification code resent'}), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 400
 
