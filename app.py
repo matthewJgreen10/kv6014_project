@@ -2,6 +2,7 @@ from flask import Flask, render_template, request, redirect,jsonify,after_this_r
 from flask_cors import CORS
 from supabase import create_client
 from User import User
+from datetime import date, timedelta
 app = Flask(__name__)
 CORS(app)
 
