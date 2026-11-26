@@ -14,4 +14,4 @@ pip install supabase
 python app.py
 ```
 ### 3. Open in browser
-Go to http://localhost:5173
+Go to http://localhost:5000

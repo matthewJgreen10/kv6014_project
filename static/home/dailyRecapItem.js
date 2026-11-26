@@ -1,0 +1,34 @@
+function dailyQuizReroute(){
+    location.href="/dailyquiz"
+}
+function recapItem(){
+    const recapStyleContainer = document.createElement("div")
+    recapStyleContainer.className="dailyRecapItem"
+    const recapRowContainer = document.createElement("div")
+    recapRowContainer.className ="row"
+    const recapImageContainer = document.createElement("div")
+    recapImageContainer.className ="col"
+    const recapImage = document.createElement("img")
+    recapImage.src ="static/image/DailyQuizQuestionmark.png"
+    recapImageContainer.appendChild(recapImage)
+    recapRowContainer.appendChild(recapImageContainer)
+    const recapTextContainer = document.createElement("div")
+    recapTextContainer.className ="col"
+    const recapHeading = document.createElement("h3")
+    recapHeading.textContent = "Daily Recap Ready"
+    recapTextContainer.appendChild(recapHeading)
+    const recapText = document.createElement("p")
+    recapText.textContent = "5 questions to answer- upto 50 points to be won"
+    recapTextContainer.appendChild(recapText)
+    recapRowContainer.appendChild(recapTextContainer)
+    const recapButtonContainer = document.createElement("div")
+    recapButtonContainer.className ="col"
+    const recapButton = document.createElement("button")
+    recapButton.textContent = "start"
+    recapButton.onclick = dailyQuizReroute
+    recapButtonContainer.appendChild(recapButton)
+    recapRowContainer.appendChild(recapButtonContainer)
+    recapStyleContainer.appendChild(recapRowContainer)
+    return recapStyleContainer
+}
+export default recapItem
