@@ -166,10 +166,16 @@ def dailyQuiz():
 
 @app.route('/submitQuiz', methods=['POST'])
 def submitQuiz():
+    # the logged-in user comes from the global `user` set by /api/login, never from the form
+    current_user = globals().get("user")
+    if current_user is None:
+        return jsonify({"error": "please log in first"}), 401
+    user_id = current_user.id
+
     data = request.get_json(silent=True) or {}
-    user_id, question_id, answer = data.get("user_id"), data.get("question_id"), data.get("answer")
-    if user_id is None or question_id is None or answer is None:
-        return jsonify({"error": "user_id, question_id and answer are required"}), 400
+    question_id, answer = data.get("question_id"), data.get("answer")
+    if question_id is None or answer is None:
+        return jsonify({"error": "question_id and answer are required"}), 400
     try:
         rows = (supabase.table("Daily_questions").select("*")
                 .eq("question_id", question_id).execute().data)
