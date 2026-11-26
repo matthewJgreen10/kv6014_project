@@ -85,8 +85,9 @@ def generateWeeklyGraph():
         ans = datetime.strptime(date, "%Y-%m-%d")
         x = ans.weekday()
         data[x] = data[x] + i["Quantity"]
+    bar_colors = ['tab:green', 'tab:green', 'tab:green', 'tab:green', 'tab:green', 'tab:green', 'tab:green']
     days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
-    plt.bar(days, data)
+    plt.bar(days, data,color=bar_colors)
     plt.savefig('static/image/plot.png')
 @app.route('/generateWeeklyGraphHome', methods=['GET'])
 def generateWeeklyGraphHome():

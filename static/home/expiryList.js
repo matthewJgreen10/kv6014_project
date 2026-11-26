@@ -12,7 +12,7 @@ async function initList() {
     expiriytext.className = "row"
     expiriytext.innerHTML = `
         <div class="col"><h2>About to expire</h2></div>
-        <div class="col"><p>About to expire</p></div>
+        <div class="col"><p class="aboutExpiry">About to expire</p></div>
     `
     expiriyContainer.appendChild(expiriytext)
     const expiriyList = document.createElement("div");

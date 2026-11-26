@@ -22,7 +22,10 @@ async function tipItem(){
     tipTextContainer.appendChild(tipHeading)
     tipTextContainer.appendChild(tipText)
     tipContainer.appendChild(tipTextContainer)
-    return tipContainer;
+    const tipStyleContainer = document.createElement("div")
+    tipStyleContainer.className="tip"
+    tipStyleContainer.appendChild(tipContainer)
+    return tipStyleContainer;
 };
 
 export default tipItem

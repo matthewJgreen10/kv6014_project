@@ -24,6 +24,44 @@
     margin-right: 10px;
     padding: 10px;
 }
+.dailyRecapItem{
+    border-style: solid;
+    border-color: #1F5C41;
+    border-radius: 25px;
+    background-color: #1F5C41;
+    margin-left: 10px;
+    margin-right: 10px;
+    padding: 10px;
+}
+.dailyRecapItem h3{
+    text-align: center;
+    color: white;
+}
+.dailyRecapItem p{
+    text-align: center;
+    color: white;
+}
+.dailyRecapItem button{
+    align-self: center;
+}
+.tip{
+    border-style: solid;
+    border-color: #DDEBDD;
+    border-radius: 25px;
+    background-color: #DDEBDD;
+    margin-left: 10px;
+    margin-right: 10px;
+    padding: 10px;
+}
+.aboutExpiry{
+    color: #2d6a4f;
+    text-align: right;
+}
+.plotImage {
+  display: block;
+  margin: auto;
+  width: 80%;
+}
 .settingsButton{
     border-style: solid ;
     border-color: #E4E6DF;

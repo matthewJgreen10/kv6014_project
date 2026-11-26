@@ -11,7 +11,7 @@ function expiriyListItem(textName,expiry){
     label.textContent = textName
     container.appendChild(label);
     const expiryLabel = document.createElement("div");
-    expiryLabel.textContent = expiry
+    expiryLabel.textContent = expiry + " days left"
     container.appendChild(expiryLabel);
     col.appendChild(container)
     return col
