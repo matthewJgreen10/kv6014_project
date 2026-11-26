@@ -2,7 +2,9 @@ from flask import Flask, render_template, request, redirect,jsonify,after_this_r
 from flask_cors import CORS
 from supabase import create_client
 from User import User
-from datetime import date, timedelta
+import matplotlib.pyplot as plt
+import numpy as np
+from datetime import datetime
 app = Flask(__name__)
 CORS(app)
 
@@ -47,6 +49,32 @@ def notifications():
 def about(): 
    return render_template("about.html")
 
+def generateWeeklyGraph():
+    print(user.id)
+    response = (supabase.table("Waste_log").select("*").eq("User_ID",user.id).execute())
+    print(response.data)
+    data = [0,0,0,0,0,0,0]
+    for i in response.data:
+        date = i["Wasted_on"]
+        ans = datetime.strptime(date, "%Y-%m-%d")
+        x = ans.weekday()
+        data[x] = data[x] + i["Quantity"]
+    bar_colors = ['tab:green', 'tab:green', 'tab:green', 'tab:green', 'tab:green', 'tab:green', 'tab:green']
+    days = ["Mon","Tue","Wed","Thu","Fri","Sat","Sun"]
+    plt.bar(days, data,color=bar_colors)
+    plt.savefig('static/image/plot.png')
+@app.route('/generateWeeklyGraphHome', methods=['GET'])
+def generateWeeklyGraphHome():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    try:
+        generateWeeklyGraph()
+        jsonResp = [{"success":"True"}]
+    except:
+        jsonResp = [{"success":"False"}]
+    return jsonify(jsonResp)
 # ---------------- Leaderboard (SCRUM-48) ----------------
 # Reads the Waste_log and User tables. READ ONLY: select only, never insert/update/delete.
 # Score: eaten = +1, binned = -1.
@@ -116,6 +144,19 @@ def getEmail():
         return response
     jsonResp = [{"email":user.email}]
     return jsonify(jsonResp)
+@app.route('/getTip', methods=['GET'])
+def getTip():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    try:
+        response = (
+                supabase.table("Educational_PopUp").select("*").execute())
+        return jsonify(response.data[0])
+    except Exception as error:  # database down, table missing, etc.
+        print(f"could not read from Supabase: {error}")
+        return jsonify({"error": str(error)}), 500
 
 @app.route('/editInventoryItem', methods=['POST'])
 def editInventoryItem():
@@ -134,6 +175,7 @@ def initialInventory():
 # FoodWaste Supabase project (also used by the leaderboard). TODO: team to agree one database
 SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
 SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
+global supabase
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 

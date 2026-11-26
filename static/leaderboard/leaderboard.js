@@ -10,6 +10,7 @@ async function LeaderBoard (){
     async function requestLeaderboard() {
         const response = await fetch('/initialLeaderboard');
         const data = await response.json();
+        console.log(data)
         return data;
     }
     async function allTime() {

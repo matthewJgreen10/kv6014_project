@@ -1,13 +1,14 @@
 class User:
     def __init__(self,supabase,email):
-        details = self.retrieve_details(supabase,email)
+        self.supabase =supabase
+        details = self.retrieve_details(email)
         self.id = details["User_id"]
         self.name = details["name"]
         self.email = details["email"]
-    def retrieve_details(self,supabase,email):
+    def retrieve_details(self,email):
         try:
             response = (
-                supabase.table("User").select("*").eq("email",email).execute())
+                self.supabase.table("User").select("*").eq("email",email).execute())
             return response.data[0]
         except Exception as error:  # database down, table missing, etc.
             print(f"could not read from Supabase: {error}")
