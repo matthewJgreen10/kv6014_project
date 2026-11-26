@@ -186,15 +186,25 @@ def submitQuiz():
             return jsonify({"error": "this question has no correct answer saved yet"}), 500
 
         correct = is_correct(answer, correct_answer)
-        # save the user's answer (the only write in this feature)
+        # save the user's answer
         supabase.table("Question_Response").insert({
             "user_id": user_id,
             "question_id": question_id,
             "answer": str(answer),
             "answered_on": date.today().isoformat(),
         }).execute()
-        # TODO (team): no score column on User yet, so points are only returned, not stored
-        return jsonify({"correct": correct, "points": POINTS_FOR_CORRECT if correct else 0})
+        points = POINTS_FOR_CORRECT if correct else 0
+        if correct:
+            # add the points to the logged-in user's User.score
+            # (RLS "Users can update their own profile" allows this for their own row only)
+            rows = supabase.table("User").select("score").eq("User_id", user_id).execute().data
+            new_score = ((rows[0]["score"] if rows else 0) or 0) + points  # empty score counts as 0
+            updated = (supabase.table("User").update({"score": new_score})
+                       .eq("User_id", user_id).execute().data)
+            if not updated:  # RLS blocks silently: 0 rows changed, no error
+                print(f"Submit quiz: score not saved for user {user_id}")
+                return jsonify({"error": "answer saved but the score could not be updated"}), 500
+        return jsonify({"correct": correct, "points": points})
     except Exception as error:
         print(f"Submit quiz error: {error}")
         return jsonify({"error": "could not mark the answer"}), 500

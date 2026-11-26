@@ -19,17 +19,25 @@ QUESTION = {
 }
 
 
-def fake_supabase(questions):
-    """Fake client: Daily_questions selects return `questions`, inserts are recorded."""
+def fake_supabase(questions, score=3, score_saved=True):
+    """Fake client with one fake table per name.
+    Daily_questions selects return `questions`; User selects return the user's score;
+    User updates return the changed row (or [] when RLS blocks it); calls are recorded."""
     client = MagicMock()
-    query = client.table.return_value.select.return_value.eq.return_value
-    query.execute.return_value = MagicMock(data=questions)
+    tables = {name: MagicMock() for name in ["Daily_questions", "Question_Response", "User"]}
+    tables["Daily_questions"].select.return_value.eq.return_value.execute.return_value = MagicMock(data=questions)
+    tables["User"].select.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"score": score}])
+    tables["User"].update.return_value.eq.return_value.execute.return_value = MagicMock(
+        data=[{"User_id": 5}] if score_saved else [])
+    client.table.side_effect = lambda name: tables[name]
+    client.tables = tables  # so tests can look at each table
     return client
 
 
-def use_fake(monkeypatch, questions, logged_in_id=5):
+def use_fake(monkeypatch, questions, logged_in_id=5, **fake_options):
     """Fake the database and the logged-in user (logged_in_id=None means nobody is logged in)."""
-    client = fake_supabase(questions)
+    client = fake_supabase(questions, **fake_options)
     monkeypatch.setattr(app_module, "supabase", client)
     if logged_in_id is None:
         monkeypatch.delattr(app_module, "user", raising=False)
@@ -41,7 +49,14 @@ def use_fake(monkeypatch, questions, logged_in_id=5):
 
 def inserted_rows(client):
     """The rows the route tried to save to Question_Response."""
-    return [call.args[0] for call in client.table.return_value.insert.call_args_list]
+    return [call.args[0] for call in client.tables["Question_Response"].insert.call_args_list]
+
+
+def score_updates(client):
+    """The (new values, User_id) pairs the route tried to save to User."""
+    user = client.tables["User"]
+    return [(u.args[0], e.args) for u, e in zip(user.update.call_args_list,
+                                                 user.update.return_value.eq.call_args_list)]
 
 
 # ---------- GET /dailyQuiz ----------
@@ -57,7 +72,7 @@ def test_daily_quiz_returns_todays_question_without_the_answer(monkeypatch):
         "options": ["Bread", "Lettuce", "Cucumber"],
     }]
     # it filtered on today's date
-    client.table.return_value.select.return_value.eq.assert_called_with(
+    client.tables["Daily_questions"].select.return_value.eq.assert_called_with(
         "active_date", date.today().isoformat())
 
 
@@ -70,7 +85,7 @@ def test_no_question_today_returns_empty_list(monkeypatch):
 
 def test_daily_quiz_database_error_returns_500(monkeypatch):
     client, http = use_fake(monkeypatch, [])
-    client.table.return_value.select.return_value.eq.return_value.execute.side_effect = Exception("down")
+    client.tables["Daily_questions"].select.return_value.eq.return_value.execute.side_effect = Exception("down")
     response = http.get("/dailyQuiz")
     assert response.status_code == 500
     assert response.get_json() == []
@@ -132,3 +147,32 @@ def test_user_id_sent_in_the_form_is_ignored(monkeypatch):
     client, http = use_fake(monkeypatch, [QUESTION], logged_in_id=5)
     http.post("/submitQuiz", json={"user_id": 1, "question_id": 1, "answer": "Bread"})
     assert inserted_rows(client)[0]["user_id"] == 5
+
+
+# ---------- User.score ----------
+
+def test_right_answer_adds_the_points_to_the_users_score(monkeypatch):
+    client, http = use_fake(monkeypatch, [QUESTION], logged_in_id=5, score=3)
+    response = http.post("/submitQuiz", json={"question_id": 1, "answer": "Bread"})
+    assert response.status_code == 200
+    assert score_updates(client) == [({"score": 4}, ("User_id", 5))]  # 3 + 1, only user 5's row
+
+
+def test_empty_score_counts_as_zero(monkeypatch):
+    client, http = use_fake(monkeypatch, [QUESTION], score=None)
+    http.post("/submitQuiz", json={"question_id": 1, "answer": "Bread"})
+    assert score_updates(client) == [({"score": 1}, ("User_id", 5))]
+
+
+def test_wrong_answer_does_not_change_the_score(monkeypatch):
+    client, http = use_fake(monkeypatch, [QUESTION])
+    http.post("/submitQuiz", json={"question_id": 1, "answer": "Lettuce"})
+    client.tables["User"].update.assert_not_called()
+
+
+def test_score_blocked_by_rls_returns_500(monkeypatch):
+    # RLS does not raise an error, it just changes 0 rows
+    client, http = use_fake(monkeypatch, [QUESTION], score_saved=False)
+    response = http.post("/submitQuiz", json={"question_id": 1, "answer": "Bread"})
+    assert response.status_code == 500
+    assert response.get_json() == {"error": "answer saved but the score could not be updated"}
