@@ -69,8 +69,7 @@ function handleSignup(e) {
             errorDiv.textContent = data.error;
             errorDiv.style.display = "block";
         } else {
-            alert("Account created! Please login.");
-            window.location.href = "/login";
+            window.location.href = "/verify?email=" + encodeURIComponent(email);
         }
     })
     .catch(function(err) {
