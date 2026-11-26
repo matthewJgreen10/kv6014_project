@@ -49,32 +49,6 @@ def notifications():
 def about(): 
    return render_template("about.html")
 
-#@app.route('/initialLeaderboard', methods=['GET'])
-#def initialLeaderboard():
- #   @after_this_request
- #   def add_header(response):
-  #      response.headers['Access-Control-Allow-Origin'] = '*'
-  #      return response
-  #  jsonResp = [{"id":1,"name":"John Stephens","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100},{"id":5,"name":"brian","score":100}]
-   # return jsonify(jsonResp)
-
-#@app.route('/weeklyLeaderboard', methods=['GET'])
-#def weeklyLeaderboard():
-    #@after_this_request
-    #def add_header(response):
-        #response.headers['Access-Control-Allow-Origin'] = '*'
-        #return response
-    #jsonResp = [{"id":1,"name":"weekly","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
-    #return jsonify(jsonResp)
-
-#@app.route('/monthlyLeaderboard', methods=['GET'])
-#def dailyLeaderboard():
-    #@after_this_request
-    #def add_header(response):
-        #response.headers['Access-Control-Allow-Origin'] = '*'
-        #return response
-    #jsonResp = [{"id":1,"name":"daily","score":200},{"id":2,"name":"millie foremen","score":100},{"id":3,"name":"john foremen","score":100},{"id":4,"name":"todd","score":100}]
-    #return jsonify(jsonResp)
 def generateWeeklyGraph():
     print(user.id)
     response = (supabase.table("Waste_log").select("*").eq("User_ID",user.id).execute())
@@ -101,6 +75,58 @@ def generateWeeklyGraphHome():
     except:
         jsonResp = [{"success":"False"}]
     return jsonify(jsonResp)
+# ---------------- Leaderboard (SCRUM-48) ----------------
+# Reads the Waste_log and User tables. READ ONLY: select only, never insert/update/delete.
+# Score: eaten = +1, binned = -1.
+# Each route returns [{id, name, score}] sorted highest score first (id = rank 1, 2, 3...).
+# TODO: team to agree one database (this uses the FoodWaste project connection below).
+
+def get_leaderboard(days=None):
+    """days=None means all time, 7 means the last 7 days, 30 means the last 30 days."""
+    logs = supabase.table("Waste_log").select("User_ID, Reason, Wasted_on").execute().data
+    users = supabase.table("User").select("User_id, name").execute().data
+    names = {u["User_id"]: u["name"] for u in users}  # User_ID -> name
+
+    # only count logs on or after this date (no cutoff for all time)
+    cutoff = date.today() - timedelta(days=days) if days else None
+
+    scores = {}  # User_ID -> score
+    for log in logs:
+        if cutoff and (not log["Wasted_on"] or date.fromisoformat(log["Wasted_on"][:10]) < cutoff):
+            continue
+        reason = (log["Reason"] or "").strip().lower()
+        points = 1 if reason == "eaten" else -1 if reason == "binned" else 0
+        scores[log["User_ID"]] = scores.get(log["User_ID"], 0) + points
+
+    # highest score first; equal scores in name order (A-Z)
+    ranked = sorted(scores.items(), key=lambda item: (-item[1], names.get(item[0], "Unknown").lower()))
+    return [{"id": rank, "name": names.get(user_id, "Unknown"), "score": score}
+            for rank, (user_id, score) in enumerate(ranked, start=1)]
+
+@app.route('/initialLeaderboard', methods=['GET'])
+def initialLeaderboard():
+    try:
+        return jsonify(get_leaderboard())  # all time
+    except Exception as error:
+        print(f"Leaderboard error: {error}")
+        return jsonify([]), 500
+
+@app.route('/weeklyLeaderboard', methods=['GET'])
+def weeklyLeaderboard():
+    try:
+        return jsonify(get_leaderboard(7))  # last 7 days
+    except Exception as error:
+        print(f"Leaderboard error: {error}")
+        return jsonify([]), 500
+
+@app.route('/monthlyLeaderboard', methods=['GET'])
+def monthlyLeaderboard():
+    try:
+        return jsonify(get_leaderboard(30))  # last 30 days
+    except Exception as error:
+        print(f"Leaderboard error: {error}")
+        return jsonify([]), 500
+
 @app.route('/getUserName', methods=['GET'])
 def getUserName():
     @after_this_request
@@ -146,14 +172,11 @@ def initialInventory():
         return response
     jsonResp = [{"id":0,"text":"Apples","expiry":"1"},{"id":1,"text": "Chicken Breasts","expiry":"2"}]
     return jsonify(jsonResp)# supabase connection
+# FoodWaste Supabase project (also used by the leaderboard). TODO: team to agree one database
 SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
 SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
 global supabase
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
-
-# leaderboard route (SCRUM-48), reuses the supabase connection above
-from leaderboard import create_leaderboard_blueprint
-app.register_blueprint(create_leaderboard_blueprint(lambda: supabase))
 
 
 # signup route
