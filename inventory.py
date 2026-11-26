@@ -1,38 +1,14 @@
 import os
 from datetime import date
 
-from supabase import create_client, Client
-
 SUPABASE_URL = os.environ.get("SUPABASE_URL", "https://rbbbhqucabdvshbiaqak.supabase.co")
 SUPABASE_KEY = os.environ.get("SUPABASE_KEY", "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL")
-
-supabase: Client = create_client(SUPABASE_URL, SUPABASE_KEY)
-
-
-def authenticate_supabase():
-    """Sign in with environment credentials for authenticated operations."""
-    email = os.environ.get("SUPABASE_EMAIL", "").strip()
-    password = os.environ.get("SUPABASE_PASSWORD", "")
-
-    if not email or not password:
-        raise RuntimeError(
-            "Set SUPABASE_EMAIL and SUPABASE_PASSWORD before submitting inventory."
-        )
-
-    try:
-        supabase.auth.sign_in_with_password({
-            "email": email,
-            "password": password,
-        })
-    except Exception as error:
-        raise RuntimeError(f"Supabase sign-in failed: {error}") from error
-
 
 class Inventory:
     """Manage products and stock in the Product table"""
 
-    def __init__(self, client=None):
-        self.client = client if client is not None else supabase
+    def __init__(self, client):
+        self.client = client 
         self.items = {}
 
     def get_inventory(self):

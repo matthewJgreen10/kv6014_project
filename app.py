@@ -1,13 +1,15 @@
 from flask import Flask, request, jsonify
 from flask_cors import CORS
 from supabase import create_client
+from inventory import Inventory
 
 app = Flask(__name__)
 CORS(app)
 
 # supabase connection
-SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
-SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"
+SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
+SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
+global supabase
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
@@ -41,7 +43,8 @@ def login():
     data = request.get_json()
     email = data.get('email')
     password = data.get('password')
-
+    global inventory
+    inventory =Inventory(supabase)
     try:
         result = supabase.auth.sign_in_with_password({
             'email': email,
