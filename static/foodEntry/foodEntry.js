@@ -1,34 +1,52 @@
 import Navbar from "../components/Navbar.js";
 import FoodForm from "./foodForm.js";
+import FoodFormBarcode from "./foodFormBarcode.js";
+
+function addFood(food) {
+  const items = JSON.parse(localStorage.getItem("foodItems") || "[]");
+  items.push({ id: Date.now(), ...food });
+  localStorage.setItem("foodItems", JSON.stringify(items));
+}
 
 document.body.appendChild(Navbar());
 
-const page = document.createElement("div");
-page.className = "foodEntryPage";
-
 const heading = document.createElement("h2");
 heading.textContent = "Add Your Food";
-page.appendChild(heading);
+document.body.appendChild(heading);
 
-// barcode,receipt and manual buttons
-const barcodeButton = document.createElement("button");
-barcodeButton.textContent = "Barcode";
-const receiptButton = document.createElement("button");
-receiptButton.textContent = "Receipt";
-const manualButton = document.createElement("button");
-manualButton.textContent = "Manual";
-page.appendChild(barcodeButton);
-page.appendChild(receiptButton);
-page.appendChild(manualButton);
+const content = document.createElement("div");
 
-function addFood(food) {
-    const foods = JSON.parse(localStorage.getItem("foods")) || [];
-    food.id = Date.now();
-    foods.push(food);
-    localStorage.setItem("foods", JSON.stringify(foods));
-    alert(food.text + " added!");
+// buttons for the different food entry methods
+function showBarcode() {
+  content.innerHTML = "";
+  content.appendChild(FoodFormBarcode(addFood));
 }
 
-page.appendChild(FoodForm(addFood));
+function showReceipt() {
+  content.innerHTML = "";
+  content.appendChild(FoodFormReceipt(addFood));
+}
 
-document.body.appendChild(page);
+function showManual() {
+  content.innerHTML = "";
+  content.appendChild(FoodForm(addFood));
+}
+
+const barcodeButton = document.createElement("button");
+barcodeButton.textContent = "Barcode";
+barcodeButton.onclick = showBarcode;
+
+const receiptButton = document.createElement("button");
+receiptButton.textContent = "Receipt";
+receiptButton.onclick = showReceipt;
+
+const manualButton = document.createElement("button");
+manualButton.textContent = "Manual";
+manualButton.onclick = showManual;
+
+document.body.appendChild(barcodeButton);
+document.body.appendChild(receiptButton);
+document.body.appendChild(manualButton);
+document.body.appendChild(content);
+
+showManual();
