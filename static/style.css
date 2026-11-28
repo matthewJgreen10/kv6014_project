@@ -262,3 +262,50 @@ input:checked + .slider:before {
 
 .slider.round:before {
   border-radius: 50%;}
+
+.foodForm label {
+    display: block;
+    font-weight: bold;
+    margin-top: 15px;
+}
+
+.foodForm input {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ccc;
+}
+
+.optionButton {
+    margin: 4px 4px 0 0;
+    padding: 8px 12px;
+    border: 1px solid #1F5C41;
+    background: white;
+    color: #1F5C41;
+}
+
+.optionButton.selected {
+    background: #1F5C41;
+    color: white;
+}
+
+.addButton {
+    width: 100%;
+    margin-top: 20px;
+    padding: 12px;
+    background: #1F5C41;
+    color: white;
+    border: none;
+}
+
+.entryButton {
+    padding: 10px 20px;
+    border: 2px solid #1F5C41;
+    border-radius: 999px;
+    background: white;
+    color: #1F5C41;
+    font-weight: bold;
+}
+
+.entryButton.active {
+    background: #1F5C41;
+}
