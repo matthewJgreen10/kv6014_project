@@ -7,7 +7,9 @@ document.body.appendChild(heading);
 
 async function Inventory (){
     async function requestInventory() {
-        const response = await fetch('/initialInventory');
+        const response = await fetch('/initialInventory', {
+            headers: { "Authorization": "Bearer " + localStorage.getItem("token") }
+        });
         const data = await response.json();
         return data;
     }
