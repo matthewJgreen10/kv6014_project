@@ -2,10 +2,34 @@ import Navbar from "../components/Navbar.js";
 import FoodForm from "./foodForm.js";
 import FoodFormBarcode from "./foodFormBarcode.js";
 
-function addFood(food) {
-  const items = JSON.parse(localStorage.getItem("foodItems") || "[]");
-  items.push({ id: Date.now(), ...food });
-  localStorage.setItem("foodItems", JSON.stringify(items));
+async function addFood(food) {
+  const token = localStorage.getItem("token");
+  if (!token) {
+    alert("Please log in again before adding food.");
+    window.location.href = "/login";
+    return;
+  }
+
+  const response = await fetch("/api/inventory", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Authorization": "Bearer " + token
+    },
+    body: JSON.stringify(food)
+  });
+  const data = await response.json();
+  if (!response.ok) {
+    if (response.status === 401) {
+      localStorage.removeItem("token");
+      window.location.href = "/login";
+      return;
+    }
+    alert(data.error || "Could not add food.");
+    return;
+  }
+
+  alert("Food added to your fridge.");
 }
 
 document.body.appendChild(Navbar());

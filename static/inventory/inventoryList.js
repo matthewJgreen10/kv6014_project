@@ -1,6 +1,9 @@
 import InventoryItem from "./InventoryItem.js";
 
 function initList(inventory,deleteItem,editItem){
+    if (!Array.isArray(inventory)) {
+        return;
+    }
     function removeListItem(id){
         //removes item from html
         const element = document.getElementById(id);
