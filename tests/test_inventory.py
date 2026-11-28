@@ -91,3 +91,33 @@ def test_binned_logs_full_remaining_quantity_then_deletes(monkeypatch):
     assert response.status_code == 200
     assert response.get_json() == {"id": 12, "success": True}
     assert client.waste_query.insert.call_count == 1
+
+
+def test_duplicate_inventory_rows_are_combined(monkeypatch):
+    rows = [
+        {
+            "ITEM_ID": 12,
+            "USER_ID": 7,
+            "PRODUCT_ID": 3,
+            "LOCATION_ID": 1,
+            "QUANTITY": 1,
+            "EXPIRY_DATE": "2026-12-31",
+            "Product": {"name": "Milk", "category": "Dairy"},
+            "Storage_location": {"name": "Fridge"},
+        },
+        {
+            "ITEM_ID": 13,
+            "USER_ID": 7,
+            "PRODUCT_ID": 3,
+            "LOCATION_ID": 1,
+            "QUANTITY": 2,
+            "EXPIRY_DATE": "2026-12-31",
+            "Product": {"name": "Milk", "category": "Dairy"},
+            "Storage_location": {"name": "Fridge"},
+        },
+    ]
+    monkeypatch.setattr(app_module, "supabase", inventory_supabase(rows))
+    items = app_module.get_inventory(7)
+    assert len(items) == 1
+    assert items[0]["text"] == "Milk"
+    assert items[0]["quantity"] == 3

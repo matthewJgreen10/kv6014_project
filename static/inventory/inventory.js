@@ -70,8 +70,8 @@ async function Inventory (){
     const deleted = JSON.parse(localStorage.getItem("deleted")) || [];
     inventory = inventory.filter(function(items){return !deleted.includes(items.id)
     })
-    const savedFoods = JSON.parse(localStorage.getItem("foods")) || [];
-    inventory.push(...savedFoods);
+    localStorage.removeItem("foods");
+    localStorage.removeItem("deleted");
     initList(inventory,deleteItem,editItem)
 }
 
