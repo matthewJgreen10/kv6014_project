@@ -146,7 +146,7 @@ function FoodFormBarcode(addFood) {
       const data = await response.json();
 
       if (data.status === 1) {
-        showConfirm(data.product.product_name || code);
+        showConfirm(data.product.product_name || code, code);
       } else {
         showPopup("Product not found for barcode " + code, [
           { label: "Scan again", onClick: start },
@@ -159,7 +159,7 @@ function FoodFormBarcode(addFood) {
     }
   }
 
-  function showConfirm(name) {
+  function showConfirm(name, barcode) {
     container.innerHTML = "";
 
     const title = document.createElement("p");
@@ -190,6 +190,7 @@ function FoodFormBarcode(addFood) {
         storage: "Fridge",
         expiry: expiryInput.value,
         quantity: quantityInput.value,
+        barcode: barcode,
       });
       container.innerHTML = "";
       const done = document.createElement("p");

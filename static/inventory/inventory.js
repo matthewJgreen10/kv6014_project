@@ -7,8 +7,26 @@ document.body.appendChild(heading);
 
 async function Inventory (){
     async function requestInventory() {
-        const response = await fetch('/initialInventory');
+        const token = localStorage.getItem("token");
+        if (!token) {
+            window.location.href = "/login";
+            return [];
+        }
+        const response = await fetch('/initialInventory', {
+            headers: { "Authorization": "Bearer " + token }
+        });
         const data = await response.json();
+        if (!response.ok) {
+            if (response.status === 401) {
+                localStorage.removeItem("token");
+                window.location.href = "/login";
+                return [];
+            }
+            throw new Error(data.error || "Could not load inventory");
+        }
+        if (!Array.isArray(data)) {
+            throw new Error("The inventory response was not a list");
+        }
         return data;
     }
     function saveFoods(){
@@ -40,7 +58,15 @@ async function Inventory (){
         );
         saveFoods()
     };
-    var inventory = await requestInventory()
+    let inventory;
+    try {
+        inventory = await requestInventory();
+    } catch (error) {
+        const message = document.createElement("p");
+        message.textContent = error.message;
+        document.body.appendChild(message);
+        return;
+    }
     const deleted = JSON.parse(localStorage.getItem("deleted")) || [];
     inventory = inventory.filter(function(items){return !deleted.includes(items.id)
     })
