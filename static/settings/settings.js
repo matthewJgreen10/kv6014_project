@@ -1,4 +1,6 @@
 import Navbar from "../components/Navbar.js";
+document.body.appendChild(Navbar());
+
 const heading = document.createElement("h1");
 heading.textContent = "Settings";
 document.body.appendChild(heading);
@@ -16,22 +18,46 @@ function loggout(){
 }
 
 async function getName() {
-    const response = await fetch('/getUserName');
+    const token = localStorage.getItem("token");
+    if (!token) {
+        window.location.href = "/login";
+        throw new Error("Please log in to view settings");
+    }
+
+    const response = await fetch('/getUserName', {
+        headers: { "Authorization": "Bearer " + token }
+    });
     const data = await response.json();
+    if (!response.ok) {
+        if (response.status === 401) {
+            localStorage.removeItem("token");
+            window.location.href = "/login";
+        }
+        throw new Error(data.error || "Could not load profile");
+    }
+    if (!Array.isArray(data) || !data[0]) {
+        throw new Error("The profile response was invalid");
+    }
     return data;
 }
 
 const userDisplay = document.createElement("div")
 const userText = document.createElement("p")
-const userData= await getName()
 const profileImage = document.createElement("img");
 profileImage.src="static/image/placeholder.png"
 profileImage.className = "userImage"
 userText.className = "userText"
-userText.textContent = userData[0].name
+userText.textContent = "Loading profile..."
 userDisplay.appendChild(profileImage)
 userDisplay.appendChild(userText)
 document.body.appendChild(userDisplay)
+getName()
+    .then((userData) => {
+        userText.textContent = userData[0].name;
+    })
+    .catch((error) => {
+        userText.textContent = error.message;
+    });
 
 const accountButton =document.createElement("div");
 accountButton.className = "settingsButton"
@@ -76,6 +102,3 @@ const loggoutText = document.createElement("p")
 loggoutText.textContent = "exit"
 loggoutButton.appendChild(loggoutText)
 document.body.appendChild(loggoutButton);
-
-
-document.body.appendChild(Navbar());

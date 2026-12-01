@@ -1,10 +1,11 @@
-from flask import Flask, render_template, request, redirect, jsonify, after_this_request
+from flask import Flask, render_template, request, redirect, jsonify, after_this_request, g, has_app_context
 from flask_cors import CORS
 from supabase import create_client
 from User import User
 import matplotlib.pyplot as plt
 import numpy as np
 from datetime import datetime, date, timedelta
+from math import isfinite
 app = Flask(__name__)
 CORS(app)
 
@@ -133,21 +134,11 @@ def monthlyLeaderboard():
 
 @app.route('/getUserName', methods=['GET'])
 def getUserName():
-    @after_this_request
-    def add_header(response):
-        response.headers['Access-Control-Allow-Origin'] = '*'
-        return response
-    jsonResp = [{"name":user.name}]
-    return jsonify(jsonResp)
+    return get_profile_field("name")
 
 @app.route('/getEmail', methods=['GET'])
 def getEmail():
-    @after_this_request
-    def add_header(response):
-        response.headers['Access-Control-Allow-Origin'] = '*'
-        return response
-    jsonResp = [{"email":user.email}]
-    return jsonify(jsonResp)
+    return get_profile_field("email")
 @app.route('/getTip', methods=['GET'])
 def getTip():
     @after_this_request
@@ -169,6 +160,20 @@ def get_access_token():
     return request.headers.get("X-Supabase-Token")
 
 
+def get_inventory_client():
+    if has_app_context():
+        return getattr(g, "inventory_client", supabase)
+    return supabase
+
+
+@app.teardown_appcontext
+def close_inventory_client(error=None):
+    client = g.pop("inventory_client", None)
+    if client is not None:
+        client.postgrest.session.close()
+        client.auth._http_client.close()
+
+
 def get_authenticated_user_id():
     token = get_access_token()
     if not token:
@@ -184,7 +189,10 @@ def get_authenticated_user_id():
     if not auth_user_id:
         raise ValueError("Invalid access token")
 
-    result = supabase.table("User").select("User_id").eq("Auth_user_ID", str(auth_user_id)).execute()
+    client = create_client(SUPABASE_URL, SUPABASE_KEY)
+    client.postgrest.auth(token)
+    g.inventory_client = client
+    result = client.table("User").select("User_id").eq("Auth_user_ID", str(auth_user_id)).execute()
     if not result.data:
         raise LookupError("User profile not found")
     return result.data[0]["User_id"]
@@ -199,6 +207,30 @@ def inventory_error(error):
     if isinstance(error, (ValueError, KeyError)):
         return jsonify({"error": str(error)}), 400
     return jsonify({"error": "Inventory operation failed"}), 500
+
+
+def get_profile_field(field):
+    if not get_access_token():
+        return jsonify({"error": "Authentication required"}), 401
+    try:
+        user_id = get_authenticated_user_id()
+        response = (
+            get_inventory_client()
+            .table("User")
+            .select(field)
+            .eq("User_id", user_id)
+            .execute()
+        )
+        if not response.data:
+            return jsonify({"error": "User profile not found"}), 404
+        return jsonify([{field: response.data[0].get(field)}])
+    except LookupError as error:
+        return jsonify({"error": str(error)}), 404
+    except ValueError as error:
+        return jsonify({"error": str(error)}), 401
+    except Exception as error:
+        print(f"Profile error: {error}")
+        return jsonify({"error": "Could not load user profile"}), 500
 
 
 def format_expiry(value):
@@ -228,7 +260,7 @@ def serialize_inventory_row(row):
 
 def get_inventory(user_id):
     response = (
-        supabase.table("FOOD_ITEM")
+        get_inventory_client().table("FOOD_ITEM")
         .select("*, Product(name,category), Storage_location(name)")
         .eq("USER_ID", user_id)
         .execute()
@@ -239,20 +271,22 @@ def get_inventory(user_id):
 def find_or_create_product(payload):
     barcode = payload.get("barcode")
     name = payload.get("name") or payload.get("text") or payload.get("fnameForm")
+    if isinstance(name, str):
+        name = name.strip()
     category = payload.get("category")
     if not name:
         raise ValueError("Product name is required")
 
     if barcode:
-        existing = supabase.table("Product").select("*").eq("barcode", barcode).execute()
+        existing = get_inventory_client().table("Product").select("*").eq("barcode", barcode).execute()
         if existing.data:
             return existing.data[0]
 
-    existing = supabase.table("Product").select("*").eq("name", name).execute()
+    existing = get_inventory_client().table("Product").select("*").eq("name", name).execute()
     if existing.data:
         return existing.data[0]
 
-    created = supabase.table("Product").insert({
+    created = get_inventory_client().table("Product").insert({
         "name": name,
         "category": category,
         "barcode": barcode,
@@ -270,7 +304,7 @@ def get_location_id(value):
     if isinstance(value, int) or str(value).isdigit():
         return int(value)
 
-    locations = supabase.table("Storage_location").select("Location_id,name").execute()
+    locations = get_inventory_client().table("Storage_location").select("Location_id,name").execute()
     for location in locations.data or []:
         if str(location.get("name", "")).lower() == str(value).lower():
             return location["Location_id"]
@@ -283,8 +317,8 @@ def add_inventory_item(user_id, payload):
         quantity = float(quantity)
     except (TypeError, ValueError):
         raise ValueError("Quantity must be a number")
-    if quantity < 0:
-        raise ValueError("Quantity cannot be negative")
+    if not isfinite(quantity) or quantity <= 0:
+        raise ValueError("Quantity must be greater than zero")
 
     expiry = payload.get("expiry") or payload.get("expiry_date") or payload.get("expiryform")
     purchase_date = payload.get("purchase_date")
@@ -303,7 +337,7 @@ def add_inventory_item(user_id, payload):
         "EXPIRY_DATE": expiry,
         "STATUS": payload.get("status") or "active",
     }
-    response = supabase.table("FOOD_ITEM").insert(row).execute()
+    response = get_inventory_client().table("FOOD_ITEM").insert(row).execute()
     if not response.data:
         raise RuntimeError("Could not add inventory item")
     return serialize_inventory_row({
@@ -318,7 +352,7 @@ def add_inventory_item(user_id, payload):
 
 def get_owned_inventory_row(user_id, item_id):
     response = (
-        supabase.table("FOOD_ITEM")
+        get_inventory_client().table("FOOD_ITEM")
         .select("*, Product(name,category), Storage_location(name)")
         .eq("ITEM_ID", item_id)
         .eq("USER_ID", user_id)
@@ -332,12 +366,33 @@ def get_owned_inventory_row(user_id, item_id):
 def edit_inventory_item(user_id, item_id, payload):
     row = get_owned_inventory_row(user_id, item_id)
     updates = {}
+    product = None
+
+    product_name = payload.get("name") or payload.get("text") or payload.get("fnameForm")
+    if any(key in payload for key in ("name", "text", "fnameForm")) and not product_name:
+        raise ValueError("Product name is required")
+    if product_name:
+        if isinstance(product_name, str):
+            product_name = product_name.strip()
+        if not product_name:
+            raise ValueError("Product name is required")
+        current_product = row.get("Product") or {}
+        if isinstance(current_product, list):
+            current_product = current_product[0] if current_product else {}
+        product_payload = {**payload, "name": product_name}
+        if not product_payload.get("category"):
+            product_payload["category"] = current_product.get("category")
+        product = find_or_create_product(product_payload)
+        updates["PRODUCT_ID"] = product["product_id"]
+
     quantity = payload.get("quantity")
     if quantity is not None:
         try:
             quantity = float(quantity)
         except (TypeError, ValueError):
             raise ValueError("Quantity must be a number")
+        if not isfinite(quantity) or quantity <= 0:
+            raise ValueError("Quantity must be greater than zero")
         updates["QUANTITY"] = quantity
 
     expiry = payload.get("expiry") or payload.get("expiry_date") or payload.get("expiryform")
@@ -357,7 +412,7 @@ def edit_inventory_item(user_id, item_id, payload):
         return serialize_inventory_row(row)
 
     response = (
-        supabase.table("FOOD_ITEM")
+        get_inventory_client().table("FOOD_ITEM")
         .update(updates)
         .eq("ITEM_ID", item_id)
         .eq("USER_ID", user_id)
@@ -365,30 +420,26 @@ def edit_inventory_item(user_id, item_id, payload):
     )
     if not response.data:
         raise RuntimeError("Could not edit inventory item")
-    return serialize_inventory_row(response.data[0])
+    updated_row = {**row, **response.data[0]}
+    if product is not None:
+        updated_row["Product"] = {
+            "name": product["name"],
+            "category": product.get("category"),
+        }
+    return serialize_inventory_row(updated_row)
 
 
-def consume_inventory_item(user_id, item_id, reason):
-    row = get_owned_inventory_row(user_id, item_id)
-    quantity = row.get("QUANTITY")
-    if quantity is None:
-        quantity = 0
+def consume_inventory_item(item_id, reason):
+    if reason not in ("eaten", "binned"):
+        raise ValueError("Invalid inventory action")
 
-    supabase.table("Waste_log").insert({
-        "Product_id": row["PRODUCT_ID"],
-        "Quantity": quantity,
-        "Reason": reason,
-        "Wasted_on": date.today().isoformat(),
-        "User_ID": user_id,
-    }).execute()
-    (
-        supabase.table("FOOD_ITEM")
-        .delete()
-        .eq("ITEM_ID", item_id)
-        .eq("USER_ID", user_id)
-        .execute()
-    )
-    return {"id": item_id, "success": True}
+    response = get_inventory_client().rpc(
+        "consume_inventory_item",
+        {"p_item_id": item_id, "p_reason": reason},
+    ).execute()
+    if not response.data:
+        raise RuntimeError("Could not consume inventory item")
+    return response.data
 
 
 @app.route('/initialInventory', methods=['GET'])
@@ -459,8 +510,8 @@ def consume_inventory_api(item_id, reason):
     if not token:
         return jsonify({"error": "Authentication required"}), 401
     try:
-        user_id = get_authenticated_user_id()
-        result = consume_inventory_item(user_id, item_id, reason)
+        get_authenticated_user_id()
+        result = consume_inventory_item(item_id, reason)
         return jsonify(result)
     except Exception as error:
         return inventory_error(error)
@@ -475,7 +526,7 @@ def delete_inventory_api(item_id):
     try:
         user_id = get_authenticated_user_id()
         get_owned_inventory_row(user_id, item_id)
-        supabase.table("FOOD_ITEM").delete().eq("ITEM_ID", item_id).eq("USER_ID", user_id).execute()
+        get_inventory_client().table("FOOD_ITEM").delete().eq("ITEM_ID", item_id).eq("USER_ID", user_id).execute()
         return jsonify({"id": item_id, "success": True})
     except Exception as error:
         return inventory_error(error)
@@ -561,8 +612,6 @@ def login():
         })
         global user
         user = User(supabase,result.user.email)
-        if hasattr(supabase, "set_auth"):
-            supabase.set_auth(result.session.access_token)
         return jsonify({
             'message': 'Login successful',
             'token': result.session.access_token,

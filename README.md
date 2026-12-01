@@ -15,3 +15,13 @@ python app.py
 ```
 ### 3. Open in browser
 Go to http://127.0.0.1:5001/login
+
+## Database permissions
+
+To allow Eaten and Binned actions to record waste safely, run
+[`database/allow_own_inventory_consumption.sql`](database/allow_own_inventory_consumption.sql)
+in the Supabase SQL Editor for the project configured in `app.py`. The
+`consume_inventory_item` database function verifies the signed-in user's
+ownership, then records the waste and deletes the inventory row atomically.
+The SQL also defines ownership policies for direct waste-log inserts and
+inventory deletion.

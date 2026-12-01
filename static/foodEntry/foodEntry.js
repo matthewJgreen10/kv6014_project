@@ -7,29 +7,35 @@ async function addFood(food) {
   if (!token) {
     alert("Please log in again before adding food.");
     window.location.href = "/login";
-    return;
+    return false;
   }
 
-  const response = await fetch("/api/inventory", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer " + token
-    },
-    body: JSON.stringify(food)
-  });
-  const data = await response.json();
-  if (!response.ok) {
-    if (response.status === 401) {
-      localStorage.removeItem("token");
-      window.location.href = "/login";
-      return;
+  try {
+    const response = await fetch("/api/inventory", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Authorization": "Bearer " + token
+      },
+      body: JSON.stringify(food)
+    });
+    const data = await response.json();
+    if (!response.ok) {
+      if (response.status === 401) {
+        localStorage.removeItem("token");
+        window.location.href = "/login";
+        return false;
+      }
+      alert(data.error || "Could not add food.");
+      return false;
     }
-    alert(data.error || "Could not add food.");
-    return;
-  }
 
-  alert("Food added to your fridge.");
+    alert("Food added to your fridge.");
+    return true;
+  } catch (error) {
+    alert(error.message || "Could not connect to the server.");
+    return false;
+  }
 }
 
 document.body.appendChild(Navbar());
@@ -40,15 +46,10 @@ document.body.appendChild(heading);
 
 const content = document.createElement("div");
 
-// buttons for the different food entry methods
+// buttons for the available food entry methods
 function showBarcode() {
   content.innerHTML = "";
   content.appendChild(FoodFormBarcode(addFood));
-}
-
-function showReceipt() {
-  content.innerHTML = "";
-  content.appendChild(FoodFormReceipt(addFood));
 }
 
 function showManual() {
@@ -60,16 +61,11 @@ const barcodeButton = document.createElement("button");
 barcodeButton.textContent = "Barcode";
 barcodeButton.onclick = showBarcode;
 
-const receiptButton = document.createElement("button");
-receiptButton.textContent = "Receipt";
-receiptButton.onclick = showReceipt;
-
 const manualButton = document.createElement("button");
 manualButton.textContent = "Manual";
 manualButton.onclick = showManual;
 
 document.body.appendChild(barcodeButton);
-document.body.appendChild(receiptButton);
 document.body.appendChild(manualButton);
 document.body.appendChild(content);
 

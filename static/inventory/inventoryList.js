@@ -1,86 +1,159 @@
 import InventoryItem from "./InventoryItem.js";
 
-function initList(inventory,deleteItem,editItem){
+function initList(inventory, consumeItem, editItem) {
     if (!Array.isArray(inventory)) {
         return;
     }
-    function removeListItem(id){
-        //removes item from html
-        const element = document.getElementById(id);
-        element.remove();
-    }
-    function eatenFunction(id){
-        removeListItem(id)
-        deleteItem(id)
-    };
-    function binnedFunction(id){
-        removeListItem(id)
-        deleteItem(id)
-    };
-    function editListItem(id,text,expiry){
-        const element = document.getElementById(id);
-        element.replaceWith(InventoryItem( id,text,expiry,eatenFunction,binnedFunction,editFunction));
-    };
-    async function editFunction(id){
-        var editModal = document.getElementById("editModal");
-        editModal.style.display = "block";
-        const saveChanges = document.getElementById("saveChanges")
-        saveChanges.onclick=(function(){
-            editItem(id,"text","expiry")
-            modal.style.display = "none";
-        })
-        const markEaten = document.getElementById("markEaten")
-        markEaten.onclick=(function(){
-            eatenFunction(id)
-            modal.style.display = "none";
-        })
-        const markBinned = document.getElementById("markBinned")
-        markBinned.onclick=(function(){
-            binnedFunction(id)
-            modal.style.display = "none";
-        })
-    };
-    //add modal for edit function
+
     const modal = document.createElement("div");
     modal.className = "modal";
     modal.id = "editModal";
-    modal.innerHTML =`
-                        <div class="modal-content">
-                            <span class="close" id = "closeEdit">&times;</span>
-                            <h3>Edit Item</h3>
-                            <form action="/editInventoryItem" method="post">
-                                <label for="fnameForm">Food Name:</label><br>
-                                <input type="text" id="fnameForm" name="fnameForm"><br>
-                                <label for="expiryform">Expiry Date:</label><br>
-                                <input type="text" id="expiryform" name="expiryform">
-                                <button id="saveChanges" type="submit">Save Changes</button>
-                            </form>
-                            <button id="markEaten">Mark Eaten</button>
-                            <button id="markBinned">Mark Binned</button>
-                        </div>`;
-    const modalContent = document.createElement("div")
-    modalContent.className ="modal-content"
-    modal.appendChild(modalContent)
-    document.body.appendChild(modal);
-    //closes modal when span is pressed
-    const span = document.getElementById("closeEdit")
-    span.onclick=(function(){
+    modal.style.display = "none";
+
+    const modalContent = document.createElement("div");
+    modalContent.className = "modal-content";
+
+    const closeButton = document.createElement("span");
+    closeButton.className = "close";
+    closeButton.textContent = "×";
+    closeButton.onclick = () => {
         modal.style.display = "none";
-    })
-    //creates the list of inventory items
+    };
+
+    const heading = document.createElement("h3");
+    heading.textContent = "Edit Item";
+
+    const form = document.createElement("form");
+    form.innerHTML = `
+        <label for="inventoryItemName">Food Name:</label><br>
+        <input type="text" id="inventoryItemName" required><br>
+        <label for="inventoryItemExpiry">Expiry Date:</label><br>
+        <input type="date" id="inventoryItemExpiry"><br>
+        <label for="inventoryItemQuantity">Quantity:</label><br>
+        <input type="number" id="inventoryItemQuantity" min="0.000001" step="any" required><br>
+        <button type="submit">Save Changes</button>
+    `;
+
+    const nameInput = form.querySelector("#inventoryItemName");
+    const expiryInput = form.querySelector("#inventoryItemExpiry");
+    const quantityInput = form.querySelector("#inventoryItemQuantity");
+    const errorMessage = document.createElement("p");
+    errorMessage.setAttribute("role", "alert");
+
+    const markEaten = document.createElement("button");
+    markEaten.type = "button";
+    markEaten.textContent = "Mark Eaten";
+
+    const markBinned = document.createElement("button");
+    markBinned.type = "button";
+    markBinned.textContent = "Mark Binned";
+
+    modalContent.append(
+        closeButton,
+        heading,
+        form,
+        markEaten,
+        markBinned,
+        errorMessage
+    );
+    modal.appendChild(modalContent);
+    document.body.appendChild(modal);
+
     const inventoryList = document.createElement("ul");
     inventoryList.className = "inventoryList";
-    inventoryList.id = "inventory List";
+    inventoryList.id = "inventoryList";
     document.body.appendChild(inventoryList);
-    //iterates through each item in the inventory and creates a inventory item that it then adds to the list
-    inventory.map(
-        function(y){
-            const node = document.createElement("li");
-            node.id = y.id
-            node.appendChild(InventoryItem( y.id,y.text,y.expiry,eatenFunction,binnedFunction,editFunction));
-            document.getElementById("inventory List").appendChild(node);
-        }
-    )
-};
+    if (inventory.length === 0) {
+        const emptyMessage = document.createElement("li");
+        emptyMessage.textContent = "Your inventory is empty.";
+        inventoryList.appendChild(emptyMessage);
+    }
 
-export default initList
+    let selectedItem = null;
+
+    function renderItem(item) {
+        const node = document.createElement("li");
+        node.id = `inventory-item-${item.id}`;
+        node.appendChild(InventoryItem(
+            item.id,
+            item.text,
+            item.expiry,
+            (id) => consumeAndRemove(id, "eaten"),
+            (id) => consumeAndRemove(id, "binned"),
+            (id) => openEdit(inventory.find((entry) => entry.id === id))
+        ));
+        return node;
+    }
+
+    async function consumeAndRemove(id, reason) {
+        try {
+            await consumeItem(id, reason);
+            document.getElementById(`inventory-item-${id}`)?.remove();
+            if (selectedItem?.id === id) {
+                modal.style.display = "none";
+                selectedItem = null;
+            }
+        } catch (error) {
+            window.alert(error.message || "Could not update inventory");
+        }
+    }
+
+    function openEdit(item) {
+        if (!item) {
+            return;
+        }
+        selectedItem = item;
+        nameInput.value = item.text || "";
+        expiryInput.value = item.expiry || "";
+        quantityInput.value = item.quantity ?? 1;
+        errorMessage.textContent = "";
+        modal.style.display = "block";
+    }
+
+    form.onsubmit = async (event) => {
+        event.preventDefault();
+        if (!selectedItem) {
+            return;
+        }
+
+        const updates = {
+            name: nameInput.value.trim(),
+            expiry: expiryInput.value,
+            quantity: quantityInput.value
+        };
+        if (!updates.name) {
+            errorMessage.textContent = "Product name is required";
+            return;
+        }
+        try {
+            const updatedItem = await editItem(selectedItem.id, updates);
+            const node = document.getElementById(`inventory-item-${selectedItem.id}`);
+            if (node) {
+                const itemIndex = inventory.findIndex((item) => item.id === selectedItem.id);
+                if (itemIndex !== -1) {
+                    inventory[itemIndex] = updatedItem;
+                }
+                node.replaceWith(renderItem(updatedItem));
+            }
+            selectedItem = null;
+            modal.style.display = "none";
+        } catch (error) {
+            errorMessage.textContent = error.message || "Could not edit inventory item";
+        }
+    };
+
+    markEaten.onclick = () => {
+        if (selectedItem) {
+            consumeAndRemove(selectedItem.id, "eaten");
+        }
+    };
+    markBinned.onclick = () => {
+        if (selectedItem) {
+            consumeAndRemove(selectedItem.id, "binned");
+        }
+    };
+
+    inventory.forEach((item) => inventoryList.appendChild(renderItem(item)));
+}
+
+export default initList;

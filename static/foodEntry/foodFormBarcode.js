@@ -146,7 +146,7 @@ function FoodFormBarcode(addFood) {
       const data = await response.json();
 
       if (data.status === 1) {
-        showConfirm(data.product.product_name || code, code);
+        showConfirm(data.product?.product_name || code, code);
       } else {
         showPopup("Product not found for barcode " + code, [
           { label: "Scan again", onClick: start },
@@ -179,12 +179,12 @@ function FoodFormBarcode(addFood) {
 
     const addButton = document.createElement("button");
     addButton.textContent = "Add to fridge";
-    addButton.onclick = function () {
+    addButton.onclick = async function () {
       if (expiryInput.value === "" || quantityInput.value < 1) {
         alert("Please complete all fields");
         return;
       }
-      addFood({
+      const added = await addFood({
         text: name,
         category: "Other",
         storage: "Fridge",
@@ -192,6 +192,9 @@ function FoodFormBarcode(addFood) {
         quantity: quantityInput.value,
         barcode: barcode,
       });
+      if (!added) {
+        return;
+      }
       container.innerHTML = "";
       const done = document.createElement("p");
       done.textContent = "Added " + name + "!";
