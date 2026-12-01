@@ -8,12 +8,39 @@ CORS(app)
 @app.route('/')
 def hello_world():
    return render_template("index.html")
+
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
+
 @app.route('/account_creation')
 def accountCreation(): 
    return render_template("account_creation.html")
+
+#Forgot Password page
+@app.route('/forgot-password')
+def forgot_password_page():
+    return render_template("forgot_password.html")
+
+#Check your email page
+@app.route('/verify-code')
+def verify_code_page():
+    return render_template("verify_code.html")
+
+#Reset Password page
+@app.route('/reset-password')
+def reset_password_page():
+    return render_template("reset_password.html")
+
+#Password changed page
+@app.route('/password-changed')
+def password_changed_page():
+    return render_template("password_changed.html")
+
+@app.route('/login')
+def loginPage(): 
+   return render_template("login.html")
+
 @app.route('/foodentry')
 def foodEntry(): 
    return render_template("foodEntry.html")
