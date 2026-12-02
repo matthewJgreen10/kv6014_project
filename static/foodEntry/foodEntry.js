@@ -59,10 +59,12 @@ function showManual() {
 
 const barcodeButton = document.createElement("button");
 barcodeButton.textContent = "Barcode";
+barcodeButton.className = "entryButton";
 barcodeButton.onclick = showBarcode;
 
 const manualButton = document.createElement("button");
 manualButton.textContent = "Manual";
+manualButton.className = "entryButton";
 manualButton.onclick = showManual;
 
 document.body.appendChild(barcodeButton);

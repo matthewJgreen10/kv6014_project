@@ -265,7 +265,24 @@ def get_inventory(user_id):
         .eq("USER_ID", user_id)
         .execute()
     )
-    return [serialize_inventory_row(row) for row in (response.data or [])]
+    combined = {}
+    for row in response.data or []:
+        item = serialize_inventory_row(row)
+        key = (
+            item["product_id"],
+            item["expiry"],
+            item["location_id"],
+        )
+        if key in combined:
+            existing_quantity = combined[key]["quantity"]
+            added_quantity = item["quantity"]
+            combined[key]["quantity"] = (
+                (float(existing_quantity) if existing_quantity is not None else 0)
+                + (float(added_quantity) if added_quantity is not None else 0)
+            )
+            continue
+        combined[key] = item
+    return list(combined.values())
 
 
 def find_or_create_product(payload):
