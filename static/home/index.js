@@ -10,8 +10,15 @@ async function requestGraph() {
 
 ;
 
+document.body.appendChild(Navbar());
 document.body.appendChild(await recapItem());
-document.body.appendChild(await initList());
+try {
+    document.body.appendChild(await initList());
+} catch (error) {
+    const message = document.createElement("p");
+    message.textContent = `Could not load expiry list: ${error.message}`;
+    document.body.appendChild(message);
+}
 await requestGraph()
 const imageContainer = document.createElement("div")
 const plot= document.createElement("img")
@@ -20,4 +27,3 @@ plot.className = "plotImage"
 imageContainer.appendChild(plot)
 document.body.appendChild(imageContainer);
 document.body.appendChild(await tipItem());
-document.body.appendChild(Navbar());

@@ -3,6 +3,8 @@
     position: fixed;
     bottom: 0;
     width: 100%;
+    z-index: 1030;
+    background-color: white;
 }
 .inventoryList{
     list-style-type: none;
