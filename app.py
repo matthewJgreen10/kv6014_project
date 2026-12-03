@@ -93,32 +93,19 @@ def generateWeeklyGraphHome():
         jsonResp = [{"success":"False"}]
     return jsonify(jsonResp)
 # ---------------- Leaderboard (SCRUM-48) ----------------
-# Reads the Waste_log and User tables. READ ONLY: select only, never insert/update/delete.
-# Score: eaten = +1, binned = -1.
+# READ ONLY. Calls the database function leaderboard_scores (see sql/leaderboard_scores.sql).
+# The function adds up every user's Waste_log rows (eaten = +1, binned = -1), so the
+# leaderboard shows ALL users, even though RLS only lets us read our own rows directly.
 # Each route returns [{id, name, score}] sorted highest score first (id = rank 1, 2, 3...).
-# TODO: team to agree one database (this uses the FoodWaste project connection below).
 
 def get_leaderboard(days=None):
     """days=None means all time, 7 means the last 7 days, 30 means the last 30 days."""
-    logs = supabase.table("Waste_log").select("User_ID, Reason, Wasted_on").execute().data
-    users = supabase.table("User").select("User_id, name").execute().data
-    names = {u["User_id"]: u["name"] for u in users}  # User_ID -> name
-
-    # only count logs on or after this date (no cutoff for all time)
-    cutoff = date.today() - timedelta(days=days) if days else None
-
-    scores = {}  # User_ID -> score
-    for log in logs:
-        if cutoff and (not log["Wasted_on"] or date.fromisoformat(log["Wasted_on"][:10]) < cutoff):
-            continue
-        reason = (log["Reason"] or "").strip().lower()
-        points = 1 if reason == "eaten" else -1 if reason == "binned" else 0
-        scores[log["User_ID"]] = scores.get(log["User_ID"], 0) + points
+    rows = supabase.rpc("leaderboard_scores", {"days": days}).execute().data  # [{user_id, name, score}]
 
     # highest score first; equal scores in name order (A-Z)
-    ranked = sorted(scores.items(), key=lambda item: (-item[1], names.get(item[0], "Unknown").lower()))
-    return [{"id": rank, "name": names.get(user_id, "Unknown"), "score": score}
-            for rank, (user_id, score) in enumerate(ranked, start=1)]
+    ranked = sorted(rows, key=lambda row: (-row["score"], (row["name"] or "Unknown").lower()))
+    return [{"id": rank, "name": row["name"] or "Unknown", "score": row["score"]}
+            for rank, row in enumerate(ranked, start=1)]
 
 @app.route('/initialLeaderboard', methods=['GET'])
 def initialLeaderboard():
