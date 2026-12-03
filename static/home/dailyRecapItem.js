@@ -1,5 +1,5 @@
 function dailyQuizReroute(){
-    location.href="/dailyquiz"
+    location.href="/dailyQuestions"
 }
 function recapItem(){
     const recapStyleContainer = document.createElement("div")
