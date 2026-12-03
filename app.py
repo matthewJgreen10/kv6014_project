@@ -28,7 +28,19 @@ def signupPage():
 @app.route('/verify')
 def verifyPage():
    return render_template("verify.html")
-  
+
+@app.route('/onboarding1')
+def onboarding1():
+   return render_template("onboarding1.html")
+
+@app.route('/onboarding2')
+def onboarding2():
+   return render_template("onboarding2.html")
+
+@app.route('/onboarding3')
+def onboarding3():
+   return render_template("onboarding3.html")
+
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
@@ -578,6 +590,7 @@ def signup():
         return jsonify({'message': 'Account created. Check your email for the verification code.', 'user': str(result.user.id)}), 201
 
     except Exception as e:
+        print(f"Signup error: {e}")
         return jsonify({'error': str(e)}), 400
 
 
@@ -594,7 +607,10 @@ def verify_otp():
             'token': token,
             'type': 'signup'
         })
-        return jsonify({'message': 'Email verified successfully'}), 200
+        resp = {'message': 'Email verified successfully'}
+        if result.session:
+            resp['token'] = result.session.access_token
+        return jsonify(resp), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 400
 

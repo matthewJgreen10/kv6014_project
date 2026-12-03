@@ -10,7 +10,7 @@ function VerifyPage() {
             <a href="/signup" class="auth-back-btn">&larr;</a>
 
             <h1 class="auth-title">Verify your email</h1>
-            <p class="auth-subtitle">We sent a 6-digit code to <strong>${email}</strong></p>
+            <p class="auth-subtitle">We sent an 8-digit code to <strong>${email}</strong></p>
 
             <div id="error-msg" class="alert alert-danger" style="display:none;"></div>
             <div id="success-msg" class="alert alert-success" style="display:none;"></div>
@@ -19,7 +19,7 @@ function VerifyPage() {
                 <div class="form-group">
                     <label for="otp">Enter code</label>
                     <input type="text" class="form-control auth-input" id="otp"
-                        placeholder="6-digit code" maxlength="6" required
+                        placeholder="8-digit code" maxlength="8" required
                         style="text-align:center; font-size:24px; letter-spacing:8px;">
                 </div>
 
@@ -47,8 +47,8 @@ function handleVerify(e) {
     errorDiv.style.display = "none";
     successDiv.style.display = "none";
 
-    if (otp.length !== 6) {
-        errorDiv.textContent = "Please enter the 6-digit code";
+    if (otp.length !== 8) {
+        errorDiv.textContent = "Please enter the 8-digit code";
         errorDiv.style.display = "block";
         return;
     }
@@ -64,10 +64,13 @@ function handleVerify(e) {
             errorDiv.textContent = data.error;
             errorDiv.style.display = "block";
         } else {
-            successDiv.textContent = "Email verified! Redirecting to login...";
+            if (data.token) {
+                localStorage.setItem("token", data.token);
+            }
+            successDiv.textContent = "Email verified! Redirecting...";
             successDiv.style.display = "block";
             setTimeout(function() {
-                window.location.href = "/login";
+                window.location.href = "/onboarding1";
             }, 1500);
         }
     })

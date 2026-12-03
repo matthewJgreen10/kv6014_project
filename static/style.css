@@ -311,3 +311,81 @@ input:checked + .slider:before {
 .entryButton.active {
     background: #1F5C41;
 }
+
+/* onboarding pages */
+.onboarding-box{
+    max-width: 400px;
+    margin: 0 auto;
+    padding: 30px 24px;
+    min-height: 100vh;
+    background: white;
+}
+.onboarding-top{
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 16px;
+}
+.onboarding-skip{
+    color: #333;
+    font-weight: 600;
+    text-decoration: none;
+}
+.onboarding-skip:hover{
+    text-decoration: none;
+    color: #333;
+}
+.onboarding-progress{
+    height: 6px;
+    background: #e0e0e0;
+    border-radius: 3px;
+    margin-bottom: 8px;
+}
+.onboarding-bar{
+    height: 100%;
+    background: #2d6a4f;
+    border-radius: 3px;
+}
+.onboarding-step{
+    color: #2d6a4f;
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 16px;
+}
+.onboarding-title{
+    font-size: 24px;
+    font-weight: bold;
+    margin-bottom: 6px;
+}
+.onboarding-desc{
+    color: #888;
+    font-size: 14px;
+    margin-bottom: 24px;
+}
+.onboarding-option{
+    display: block;
+    width: 100%;
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border: 1px solid #ddd;
+    border-radius: 12px;
+    background: white;
+    text-align: center;
+    font-size: 15px;
+    cursor: pointer;
+}
+.onboarding-option:hover{
+    border-color: #bbb;
+}
+.onboarding-option.active{
+    border-color: #2d6a4f;
+    background: #f0f7f4;
+    font-weight: 600;
+}
+.onboarding-next{
+    margin-top: 20px;
+}
+.onboarding-next:disabled{
+    background-color: #2d6a4f;
+    opacity: 0.5;
+}
