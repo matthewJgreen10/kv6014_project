@@ -74,15 +74,43 @@ function initList(inventory, consumeItem, editItem) {
     function renderItem(item) {
         const node = document.createElement("li");
         node.id = `inventory-item-${item.id}`;
+        node.dataset.storage = (item.storage || "").toLowerCase();
+        node.dataset.name = (item.text || "").toLowerCase();
         node.appendChild(InventoryItem(
             item.id,
             item.text,
             item.expiry,
+            item.quantity,
+            item.storage,
             (id) => consumeAndRemove(id, "eaten"),
             (id) => consumeAndRemove(id, "binned"),
-            (id) => openEdit(inventory.find((entry) => entry.id === id))
+            (id) => openEdit(inventory.find((entry) => entry.id === id)),
+            (id, change) => updateQuantity(inventory.find((entry) => entry.id === id), change)
         ));
         return node;
+    }
+
+    async function updateQuantity(item, change) {
+        if (!item) {
+            return;
+        }
+
+        const quantity = Number(item.quantity ?? 1);
+        const nextQuantity = Math.max(1, quantity + change);
+        if (!Number.isFinite(nextQuantity) || nextQuantity === quantity) {
+            return;
+        }
+
+        try {
+            const updatedItem = await editItem(item.id, { quantity: nextQuantity });
+            const itemIndex = inventory.findIndex((entry) => entry.id === item.id);
+            if (itemIndex !== -1) {
+                inventory[itemIndex] = updatedItem;
+            }
+            document.getElementById(`inventory-item-${item.id}`)?.replaceWith(renderItem(updatedItem));
+        } catch (error) {
+            window.alert(error.message || "Could not update quantity");
+        }
     }
 
     async function consumeAndRemove(id, reason) {
@@ -154,6 +182,7 @@ function initList(inventory, consumeItem, editItem) {
     };
 
     inventory.forEach((item) => inventoryList.appendChild(renderItem(item)));
+    return inventoryList;
 }
 
 export default initList;

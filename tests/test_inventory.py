@@ -151,6 +151,26 @@ def test_add_inventory_item_creates_user_owned_row(monkeypatch):
     })
 
 
+@pytest.mark.parametrize(
+    ("storage", "location_id"),
+    [("Fridge", 2), ("freezer", 3), (" Cupboard ", 4)],
+)
+def test_get_location_id_resolves_configured_storage_names(
+    monkeypatch, storage, location_id
+):
+    client = MagicMock()
+    client.table.return_value.select.return_value.execute.return_value = SimpleNamespace(
+        data=[
+            {"Location_id": 2, "name": "Fridge"},
+            {"Location_id": 3, "name": "Freezer"},
+            {"Location_id": 4, "name": "Cupboard"},
+        ]
+    )
+    monkeypatch.setattr(app_module, "get_inventory_client", lambda: client)
+
+    assert app_module.get_location_id(storage) == location_id
+
+
 @pytest.mark.parametrize("reason", ["eaten", "binned"])
 def test_consume_actions_use_atomic_database_function(monkeypatch, reason):
     client = inventory_supabase()

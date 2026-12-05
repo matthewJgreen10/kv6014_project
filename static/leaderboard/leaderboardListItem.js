@@ -1,39 +1,35 @@
-function leaderboardListItem(id,itemName,score){
-    //container
+function leaderboardListItem(rank, itemName, score) {
     const container = document.createElement("div");
-    container.className = "row justify-content-end";
-    const profileImageContainer = document.createElement("div");
-    profileImageContainer.className = "col";
-    const profileImage = document.createElement("img");
-    profileImage.src="static/image/placeholder.png"
-    profileImageContainer.appendChild(profileImage)
-    container.appendChild(profileImageContainer)
-    const identifier = document.createElement("div");
-    identifier.className = "col";
-    const idDisplay = document.createElement("p")
-    idDisplay.textContent = id
-    idDisplay.className="text-center"
-    identifier.appendChild(idDisplay)
-    container.appendChild(identifier)
-    const left = document.createElement("div");
-    left.className = "col";
-    const itemNameP = document.createElement("p")
-    itemNameP.textContent = itemName
-    left.appendChild(itemNameP)
-    container.appendChild(left)
-    const right = document.createElement("div");
-    right.className = "col";
-    const scorep = document.createElement("p")
-    scorep.textContent = score
-    right.appendChild(scorep)
-    container.appendChild(right)
-    //
-    const leaderboarditem = document.createElement("div");
-    leaderboarditem.className = "leaderboardListItem";
-    leaderboarditem.appendChild(container)
-    return leaderboarditem
-};
+    container.className = "leaderboard-list-item";
 
+    const rankLabel = document.createElement("span");
+    rankLabel.className = "leaderboard-rank";
+    rankLabel.textContent = rank;
 
+    const avatar = document.createElement("span");
+    avatar.className = "leaderboard-avatar";
+    avatar.textContent = getInitials(itemName);
+    avatar.setAttribute("aria-hidden", "true");
 
-export default leaderboardListItem
+    const name = document.createElement("span");
+    name.className = "leaderboard-name";
+    name.textContent = itemName || "Unknown";
+
+    const points = document.createElement("span");
+    points.className = "leaderboard-score";
+    points.textContent = `${score} pts`;
+
+    container.append(rankLabel, avatar, name, points);
+    return container;
+}
+
+function getInitials(name) {
+    return (name || "U")
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part.charAt(0).toUpperCase())
+        .join("");
+}
+
+export default leaderboardListItem;

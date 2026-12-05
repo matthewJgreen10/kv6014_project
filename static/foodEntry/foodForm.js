@@ -1,146 +1,152 @@
 function FoodForm(addFood) {
-
     let selectedCategory = "";
     let selectedStorage = "";
 
-    // container
-    const container = document.createElement("div");
-    container.className = "foodForm";
+    const container = document.createElement("form");
+    container.className = "foodForm manualFoodForm";
+    container.addEventListener("submit", (event) => event.preventDefault());
 
-    // food name
-    const nameLabel = document.createElement("label");
-    nameLabel.textContent = "Food Name";
+    function createField(labelText, input) {
+        const field = document.createElement("div");
+        field.className = "food-field";
+        const label = document.createElement("label");
+        label.textContent = labelText;
+        field.append(label, input);
+        return field;
+    }
 
     const nameInput = document.createElement("input");
     nameInput.type = "text";
-    nameInput.placeholder = "Enter food name";
+    nameInput.placeholder = "e.g. Apples";
+    nameInput.autocomplete = "off";
+    nameInput.required = true;
+    nameInput.setAttribute("aria-label", "Food name");
+    container.appendChild(createField("Food name", nameInput));
 
-    container.appendChild(nameLabel);
-    container.appendChild(document.createElement("br"));
-    container.appendChild(nameInput);
-    container.appendChild(document.createElement("br"));
+    const categorySection = document.createElement("fieldset");
+    categorySection.className = "food-choice-section";
+    const categoryLegend = document.createElement("legend");
+    categoryLegend.textContent = "Category";
+    const categoryOptions = document.createElement("div");
+    categoryOptions.className = "food-options category-options";
+    categorySection.append(categoryLegend, categoryOptions);
 
-    // category
-    const categoryDiv = document.createElement("div");
-    const categoryLabel = document.createElement("label");
-    categoryLabel.textContent = "Category";
-    categoryDiv.appendChild(categoryLabel);
-    categoryDiv.appendChild(document.createElement("br"));
+    const categories = ["Fruit & Veg", "Meat & Fish", "Dairy & Eggs", "Bakery", "Frozen", "Other"];
+    categories.forEach((category) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "food-option";
+        button.textContent = category;
+        button.setAttribute("aria-pressed", "false");
+        button.onclick = () => {
+            selectedCategory = category;
+            categoryOptions.querySelectorAll(".food-option").forEach((option) => {
+                const isSelected = option === button;
+                option.classList.toggle("selected", isSelected);
+                option.setAttribute("aria-pressed", String(isSelected));
+            });
+        };
+        categoryOptions.appendChild(button);
+    });
+    container.appendChild(categorySection);
 
-    // category buttons 
-    const fruitButton = document.createElement("button");
-    fruitButton.textContent = "Fruit & Veg";
-    fruitButton.onclick = function() {
-        selectedCategory = "Fruit & Veg";
-    };
-    const meatButton = document.createElement("button");
-    meatButton.textContent = "Meat & Fish";
-    meatButton.onclick = function() {
-        selectedCategory = "Meat & Fish";
-    };
-    const dairyButton = document.createElement("button");
-    dairyButton.textContent = "Dairy & Eggs";
-    dairyButton.onclick = function() {
-        selectedCategory = "Dairy & Eggs";
-    };
-    const bakeryButton = document.createElement("button");
-    bakeryButton.textContent = "Bakery";
-    bakeryButton.onclick = function() {
-        selectedCategory = "Bakery";
-    };
-    const frozenButton = document.createElement("button");
-    frozenButton.textContent = "Frozen";
-    frozenButton.onclick = function() {
-        selectedCategory = "Frozen";
-    };
-    const otherButton = document.createElement("button");
-    otherButton.textContent = "Other";
-    otherButton.onclick = function() {
-        selectedCategory = "Other";
-    };
+    const storageSection = document.createElement("fieldset");
+    storageSection.className = "food-choice-section";
+    const storageLegend = document.createElement("legend");
+    storageLegend.textContent = "Storage";
+    const storageOptions = document.createElement("div");
+    storageOptions.className = "food-options storage-options";
+    storageSection.append(storageLegend, storageOptions);
 
-    categoryDiv.appendChild(fruitButton);
-    categoryDiv.appendChild(meatButton);
-    categoryDiv.appendChild(dairyButton);
-    categoryDiv.appendChild(bakeryButton);
-    categoryDiv.appendChild(frozenButton);
-    categoryDiv.appendChild(otherButton);
-    container.appendChild(categoryDiv);
+    ["Fridge", "Freezer", "Cupboard"].forEach((storage) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "food-option";
+        button.textContent = storage;
+        button.setAttribute("aria-pressed", "false");
+        button.onclick = () => {
+            selectedStorage = storage;
+            addButton.textContent = `Add to ${storage.toLowerCase()}`;
+            storageOptions.querySelectorAll(".food-option").forEach((option) => {
+                const isSelected = option === button;
+                option.classList.toggle("selected", isSelected);
+                option.setAttribute("aria-pressed", String(isSelected));
+            });
+        };
+        storageOptions.appendChild(button);
+    });
+    container.appendChild(storageSection);
 
-    // storage
-    const storageDiv = document.createElement("div");
-    const storageLabel = document.createElement("label");
-    storageLabel.textContent = "Storage";
-
-    storageDiv.appendChild(storageLabel);
-    storageDiv.appendChild(document.createElement("br"));
-
-    // storage options
-    const fridgeButton = document.createElement("button");
-    fridgeButton.textContent = "Fridge";
-    fridgeButton.onclick = function() {
-        selectedStorage = "Fridge";
-    };
-    const freezerButton = document.createElement("button");
-    freezerButton.textContent = "Freezer";
-    freezerButton.onclick = function() {
-        selectedStorage = "Freezer";
-    };
-    const cupboardButton = document.createElement("button");
-    cupboardButton.textContent = "Cupboard";
-    cupboardButton.onclick = function() {
-        selectedStorage = "Cupboard";
-    };
-
-    storageDiv.appendChild(fridgeButton);
-    storageDiv.appendChild(freezerButton);
-    storageDiv.appendChild(cupboardButton);
-
-    container.appendChild(storageDiv);
-
-    // expiry date
-    const expiryLabel = document.createElement("label");
-    expiryLabel.textContent = "Expiry Date";
+    const details = document.createElement("div");
+    details.className = "food-details";
     const expiryInput = document.createElement("input");
     expiryInput.type = "date";
-    container.appendChild(expiryLabel);
-    container.appendChild(document.createElement("br"));
-    container.appendChild(expiryInput);
+    expiryInput.required = true;
+    expiryInput.setAttribute("aria-label", "Expiry date");
+    details.appendChild(createField("Expiry date", expiryInput));
 
-    // quantity
-    const quantityLabel = document.createElement("label");
-    quantityLabel.textContent = "Quantity";
     const quantityInput = document.createElement("input");
     quantityInput.type = "number";
     quantityInput.min = "1";
+    quantityInput.step = "1";
     quantityInput.value = "1";
-    container.appendChild(document.createElement("br"));
-    container.appendChild(quantityLabel);
-    container.appendChild(document.createElement("br"));
-    container.appendChild(quantityInput);
+    quantityInput.required = true;
+    quantityInput.setAttribute("aria-label", "Quantity");
+    const quantityField = document.createElement("div");
+    quantityField.className = "food-field";
+    const quantityLabel = document.createElement("label");
+    quantityLabel.textContent = "Quantity";
+    const quantityControls = document.createElement("div");
+    quantityControls.className = "quantityStepper formQuantityStepper";
 
-    // add button
+    const decreaseQuantity = document.createElement("button");
+    decreaseQuantity.type = "button";
+    decreaseQuantity.className = "quantityStepButton";
+    decreaseQuantity.textContent = "−";
+    decreaseQuantity.setAttribute("aria-label", "Decrease quantity");
+    decreaseQuantity.disabled = true;
+    decreaseQuantity.onclick = () => {
+        quantityInput.value = String(Math.max(1, Number(quantityInput.value) - 1));
+        decreaseQuantity.disabled = Number(quantityInput.value) <= 1;
+    };
+
+    const increaseQuantity = document.createElement("button");
+    increaseQuantity.type = "button";
+    increaseQuantity.className = "quantityStepButton";
+    increaseQuantity.textContent = "+";
+    increaseQuantity.setAttribute("aria-label", "Increase quantity");
+    increaseQuantity.onclick = () => {
+        quantityInput.value = String(Number(quantityInput.value || 1) + 1);
+        decreaseQuantity.disabled = Number(quantityInput.value) <= 1;
+    };
+
+    quantityInput.addEventListener("input", () => {
+        decreaseQuantity.disabled = Number(quantityInput.value) <= 1;
+    });
+    quantityControls.append(decreaseQuantity, quantityInput, increaseQuantity);
+    quantityField.append(quantityLabel, quantityControls);
+    details.appendChild(quantityField);
+    container.appendChild(details);
+
     const addButton = document.createElement("button");
+    addButton.type = "button";
+    addButton.className = "add-food-submit";
     addButton.textContent = "Add to fridge";
-
-    addButton.onclick = function() {
-
-        // checks if information is all filled out
-        if (nameInput.value === "" || selectedCategory === "" || selectedStorage === "" || expiryInput.value === "" || quantityInput.value < 1) {
+    addButton.onclick = async () => {
+        if (!nameInput.value.trim() || !selectedCategory || !selectedStorage ||
+            !expiryInput.value || Number(quantityInput.value) < 1) {
             alert("Please complete all fields");
             return;
         }
-        const food = {
-            text: nameInput.value,
+
+        await addFood({
+            text: nameInput.value.trim(),
             category: selectedCategory,
             storage: selectedStorage,
             expiry: expiryInput.value,
             quantity: quantityInput.value
-        };
-
-        addFood(food);
+        });
     };
-
     container.appendChild(addButton);
 
     return container;
