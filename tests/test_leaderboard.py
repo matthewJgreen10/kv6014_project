@@ -1,101 +1,114 @@
-"""Tests for the leaderboard routes (SCRUM-48).
-
-The real Supabase is never used: each test swaps app.supabase for a fake whose
-rpc("leaderboard_scores") returns made-up {user_id, name, score} rows.
-The scoring itself (+1 eaten, -1 binned, date filter) happens inside the SQL
-function, so it is checked in Supabase, not here.
-"""
+from types import SimpleNamespace
 from unittest.mock import MagicMock
+
+import pytest
 
 import app as app_module
 
 
-def row(user_id, name, score):
-    """One fake row from leaderboard_scores."""
-    return {"user_id": user_id, "name": name, "score": score}
+LEADERBOARD = [
+    {"id": 1, "name": "Amy", "score": 2},
+    {"id": 2, "name": "Ben", "score": -1},
+]
 
 
-def fake_supabase(rows, error=None):
-    """Fake client: rpc(...).execute().data gives rows (or raises error)."""
+@pytest.mark.parametrize(
+    ("url", "days"),
+    [
+        ("/initialLeaderboard", None),
+        ("/weeklyLeaderboard", 7),
+        ("/monthlyLeaderboard", 30),
+    ],
+)
+def test_leaderboard_routes_use_authenticated_aggregate_rpc(monkeypatch, url, days):
     client = MagicMock()
-    if error:
-        client.rpc.return_value.execute.side_effect = error
-    else:
-        client.rpc.return_value.execute.return_value = MagicMock(data=rows)
-    return client
+    client.rpc.return_value.execute.return_value = SimpleNamespace(data=LEADERBOARD)
+    monkeypatch.setattr(app_module, "get_authenticated_user_id", lambda: 5)
+    monkeypatch.setattr(app_module, "get_inventory_client", lambda: client)
+
+    response = app_module.app.test_client().get(
+        url,
+        headers={"Authorization": "Bearer test-token"},
+    )
+
+    assert response.status_code == 200
+    assert response.get_json() == LEADERBOARD
+    client.rpc.assert_called_once_with(
+        "get_leaderboard",
+        {} if days is None else {"p_days": days},
+        get=True,
+    )
+    client.table.assert_not_called()
 
 
-def get(monkeypatch, url, rows, error=None):
-    """Call a route with fake data and return (status, json, fake client)."""
-    fake = fake_supabase(rows, error)
-    monkeypatch.setattr(app_module, "supabase", fake)
-    response = app_module.app.test_client().get(url)
-    return response.status_code, response.get_json(), fake
+def test_leaderboard_requires_authentication(monkeypatch):
+    authenticate = MagicMock()
+    monkeypatch.setattr(app_module, "get_authenticated_user_id", authenticate)
+
+    response = app_module.app.test_client().get("/initialLeaderboard")
+
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "Authentication required"}
+    authenticate.assert_not_called()
 
 
-# ---------- all users are shown ----------
+def test_empty_rpc_result_returns_empty_list(monkeypatch):
+    client = MagicMock()
+    client.rpc.return_value.execute.return_value = SimpleNamespace(data=None)
+    monkeypatch.setattr(app_module, "get_authenticated_user_id", lambda: 5)
+    monkeypatch.setattr(app_module, "get_inventory_client", lambda: client)
 
-def test_every_user_from_the_function_is_shown(monkeypatch):
-    # the bug: only user 1 showed. Users 1 and 5 both have Waste_log rows.
-    rows = [row(1, "Test User", -2), row(5, "Tester 2", 2)]
-    status, data, _ = get(monkeypatch, "/initialLeaderboard", rows)
-    assert status == 200
-    assert data == [
-        {"id": 1, "name": "Tester 2", "score": 2},
-        {"id": 2, "name": "Test User", "score": -2},
-    ]
+    response = app_module.app.test_client().get(
+        "/initialLeaderboard",
+        headers={"Authorization": "Bearer test-token"},
+    )
 
-
-# ---------- each route asks for the right time window ----------
-
-def test_routes_pass_the_right_days(monkeypatch):
-    for url, days in [("/initialLeaderboard", None), ("/weeklyLeaderboard", 7), ("/monthlyLeaderboard", 30)]:
-        _, _, fake = get(monkeypatch, url, [])
-        fake.rpc.assert_called_once_with("leaderboard_scores", {"days": days})
+    assert response.status_code == 200
+    assert response.get_json() == []
 
 
-# ---------- empty list ----------
+def test_invalid_token_returns_401(monkeypatch):
+    def reject_token():
+        raise ValueError("Invalid access token")
 
-def test_no_rows_gives_empty_list(monkeypatch):
-    for url in ["/initialLeaderboard", "/weeklyLeaderboard", "/monthlyLeaderboard"]:
-        status, data, _ = get(monkeypatch, url, [])
-        assert (status, data) == (200, [])
+    monkeypatch.setattr(app_module, "get_authenticated_user_id", reject_token)
 
+    response = app_module.app.test_client().get(
+        "/initialLeaderboard",
+        headers={"Authorization": "Bearer invalid-token"},
+    )
 
-# ---------- sorting and ties ----------
-
-def test_sorted_highest_first_with_rank_ids(monkeypatch):
-    rows = [row(1, "Amy", -1), row(2, "Ben", 2), row(3, "Cat", 1)]
-    _, data, _ = get(monkeypatch, "/weeklyLeaderboard", rows)
-    assert data == [
-        {"id": 1, "name": "Ben", "score": 2},
-        {"id": 2, "name": "Cat", "score": 1},
-        {"id": 3, "name": "Amy", "score": -1},
-    ]
+    assert response.status_code == 401
+    assert response.get_json() == {"error": "Invalid access token"}
 
 
-def test_ties_are_in_name_order(monkeypatch):
-    rows = [row(3, "cat", 1), row(1, "Amy", 1), row(2, "Ben", 1)]
-    _, data, _ = get(monkeypatch, "/monthlyLeaderboard", rows)
-    assert [p["name"] for p in data] == ["Amy", "Ben", "cat"]
-    assert [p["id"] for p in data] == [1, 2, 3]
+def test_rpc_failure_returns_actionable_error(monkeypatch):
+    client = MagicMock()
+    client.rpc.return_value.execute.side_effect = Exception("RPC not found")
+    monkeypatch.setattr(app_module, "get_authenticated_user_id", lambda: 5)
+    monkeypatch.setattr(app_module, "get_inventory_client", lambda: client)
+
+    response = app_module.app.test_client().get(
+        "/initialLeaderboard",
+        headers={"Authorization": "Bearer test-token"},
+    )
+
+    assert response.status_code == 500
+    assert response.get_json() == {
+        "error": "Could not load leaderboard. Confirm the leaderboard database function is installed."
+    }
 
 
-def test_user_missing_from_user_table_shows_unknown(monkeypatch):
-    # the SQL uses a left join, so a log with no User row gives name = null
-    _, data, _ = get(monkeypatch, "/initialLeaderboard", [row(99, None, 1)])
-    assert data == [{"id": 1, "name": "Unknown", "score": 1}]
+def test_missing_user_profile_returns_404(monkeypatch):
+    def missing_profile():
+        raise LookupError("User profile not found")
 
+    monkeypatch.setattr(app_module, "get_authenticated_user_id", missing_profile)
 
-# ---------- read only and errors ----------
+    response = app_module.app.test_client().get(
+        "/initialLeaderboard",
+        headers={"Authorization": "Bearer test-token"},
+    )
 
-def test_only_calls_the_read_only_function(monkeypatch):
-    _, _, fake = get(monkeypatch, "/initialLeaderboard", [row(1, "Amy", 1)])
-    fake.rpc.assert_called_once()
-    fake.table.assert_not_called()  # no direct table reads, inserts, updates or deletes
-
-
-def test_database_error_returns_500_and_empty_list(monkeypatch):
-    for url in ["/initialLeaderboard", "/weeklyLeaderboard", "/monthlyLeaderboard"]:
-        status, data, _ = get(monkeypatch, url, [], error=Exception("database is down"))
-        assert (status, data) == (500, [])
+    assert response.status_code == 404
+    assert response.get_json() == {"error": "User profile not found"}

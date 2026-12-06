@@ -84,3 +84,4 @@ async function initList() {
     
 }
 export default initList
+export { daysUntilExpiry, getInventory };

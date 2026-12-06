@@ -1,21 +1,124 @@
 import Navbar from "../components/Navbar.js";
-document.body.appendChild(Navbar());
 
-const heading = document.createElement("h1");
-heading.textContent = "Settings";
-document.body.appendChild(heading);
-function about(){
-    location.href = "/settings/about";
+const page = document.createElement("main");
+page.className = "settings-page";
+
+const pageHeading = document.createElement("h1");
+pageHeading.className = "settings-page-title";
+pageHeading.textContent = "Settings";
+
+const pageIntro = document.createElement("p");
+pageIntro.className = "settings-page-intro";
+pageIntro.textContent = "Manage your account and app preferences.";
+
+const profileCard = document.createElement("section");
+profileCard.className = "settings-profile-card";
+profileCard.setAttribute("aria-label", "Your profile");
+
+const profileAvatar = document.createElement("span");
+profileAvatar.className = "settings-profile-avatar";
+profileAvatar.textContent = "OA";
+profileAvatar.setAttribute("aria-hidden", "true");
+
+const profileDetails = document.createElement("div");
+profileDetails.className = "settings-profile-details";
+
+const profileLabel = document.createElement("p");
+profileLabel.className = "settings-profile-label";
+profileLabel.textContent = "YOUR PROFILE";
+
+const profileName = document.createElement("p");
+profileName.className = "settings-profile-name";
+profileName.textContent = "Loading profile...";
+
+profileDetails.append(profileLabel, profileName);
+profileCard.append(profileAvatar, profileDetails);
+
+function createSection(title) {
+    const section = document.createElement("section");
+    section.className = "settings-group";
+
+    const heading = document.createElement("h2");
+    heading.className = "settings-group-title";
+    heading.textContent = title;
+
+    const items = document.createElement("div");
+    items.className = "settings-group-items";
+    section.append(heading, items);
+    page.appendChild(section);
+    return items;
 }
-function notifications(){
-    location.href = "/settings/notifications";
+
+function createSettingsItem({ href, icon, title, description, destructive = false }) {
+    const link = document.createElement("a");
+    link.className = destructive
+        ? "settings-item settings-item-destructive"
+        : "settings-item";
+    link.href = href;
+
+    const iconElement = document.createElement("span");
+    iconElement.className = "settings-item-icon";
+    iconElement.textContent = icon;
+    iconElement.setAttribute("aria-hidden", "true");
+
+    const copy = document.createElement("span");
+    copy.className = "settings-item-copy";
+
+    const itemTitle = document.createElement("span");
+    itemTitle.className = "settings-item-title";
+    itemTitle.textContent = title;
+
+    const itemDescription = document.createElement("span");
+    itemDescription.className = "settings-item-description";
+    itemDescription.textContent = description;
+    copy.append(itemTitle, itemDescription);
+
+    const chevron = document.createElement("span");
+    chevron.className = "settings-item-chevron";
+    chevron.textContent = "›";
+    chevron.setAttribute("aria-hidden", "true");
+
+    link.append(iconElement, copy, chevron);
+    return link;
 }
-function account(){
-    location.href = "/settings/account";
-}
-function loggout(){
-    location.href = "/loggout";
-}
+
+page.append(pageHeading, pageIntro, profileCard);
+
+const accountItems = createSection("Account");
+accountItems.appendChild(createSettingsItem({
+    href: "/settings/account",
+    icon: "@",
+    title: "Account details",
+    description: "View your email and account information",
+}));
+
+const appItems = createSection("App");
+appItems.append(
+    createSettingsItem({
+        href: "/settings/notifications",
+        icon: "!",
+        title: "Notifications",
+        description: "Manage your notification preferences",
+    }),
+    createSettingsItem({
+        href: "/settings/about",
+        icon: "i",
+        title: "About",
+        description: "Learn more about the app",
+    }),
+);
+
+const logout = createSettingsItem({
+    href: "/loggout",
+    icon: "↪",
+    title: "Log out",
+    description: "Sign out of your account",
+    destructive: true,
+});
+logout.classList.add("settings-logout");
+page.appendChild(logout);
+
+document.body.append(page, Navbar());
 
 async function getName() {
     const token = localStorage.getItem("token");
@@ -24,8 +127,8 @@ async function getName() {
         throw new Error("Please log in to view settings");
     }
 
-    const response = await fetch('/getUserName', {
-        headers: { "Authorization": "Bearer " + token }
+    const response = await fetch("/getUserName", {
+        headers: { Authorization: `Bearer ${token}` },
     });
     const data = await response.json();
     if (!response.ok) {
@@ -35,70 +138,18 @@ async function getName() {
         }
         throw new Error(data.error || "Could not load profile");
     }
-    if (!Array.isArray(data) || !data[0]) {
+    if (!Array.isArray(data) || !data[0] || typeof data[0].name !== "string") {
         throw new Error("The profile response was invalid");
     }
-    return data;
+    return data[0].name;
 }
 
-const userDisplay = document.createElement("div")
-const userText = document.createElement("p")
-const profileImage = document.createElement("img");
-profileImage.src="static/image/placeholder.png"
-profileImage.className = "userImage"
-userText.className = "userText"
-userText.textContent = "Loading profile..."
-userDisplay.appendChild(profileImage)
-userDisplay.appendChild(userText)
-document.body.appendChild(userDisplay)
 getName()
-    .then((userData) => {
-        userText.textContent = userData[0].name;
+    .then((name) => {
+        profileName.textContent = name;
     })
     .catch((error) => {
-        userText.textContent = error.message;
+        profileName.textContent = error.message;
+        profileName.classList.add("settings-profile-error");
+        profileLabel.textContent = "PROFILE ERROR";
     });
-
-const accountButton =document.createElement("div");
-accountButton.className = "settingsButton"
-accountButton.onclick = function(){account()};
-const accountHeading = document.createElement("h2")
-accountHeading.textContent = "account"
-accountButton.appendChild(accountHeading)
-const accountText = document.createElement("p")
-accountText.textContent = "email and password"
-accountButton.appendChild(accountText)
-document.body.appendChild(accountButton);
-
-const notificationsButton =document.createElement("div");
-notificationsButton.className = "settingsButton"
-notificationsButton.onclick = function(){notifications()};
-const notificationsHeading = document.createElement("h2")
-notificationsHeading.textContent = "notifications"
-notificationsButton.appendChild(notificationsHeading)
-const notificationsText = document.createElement("p")
-notificationsText.textContent = "notifications settings"
-notificationsButton.appendChild(notificationsText)
-document.body.appendChild(notificationsButton);
-
-const aboutButton =document.createElement("div");
-aboutButton.className = "settingsButton"
-aboutButton.onclick = function(){about()};
-const aboutHeading = document.createElement("h2")
-aboutHeading.textContent = "about"
-aboutButton.appendChild(aboutHeading)
-const aboutText = document.createElement("p")
-aboutText.textContent = "Version & Help"
-aboutButton.appendChild(aboutText)
-document.body.appendChild(aboutButton);
-
-const loggoutButton =document.createElement("div");
-loggoutButton.className = "settingsButton"
-loggoutButton.onclick = function(){loggout()};
-const loggoutHeading = document.createElement("h2")
-loggoutHeading.textContent = "log out"
-loggoutButton.appendChild(loggoutHeading)
-const loggoutText = document.createElement("p")
-loggoutText.textContent = "exit"
-loggoutButton.appendChild(loggoutText)
-document.body.appendChild(loggoutButton);

@@ -3,7 +3,7 @@ function FoodFormBarcode(addFood) {
   let detector = null;
 
   const container = document.createElement("div");
-  container.className = "foodForm";
+  container.className = "foodForm barcodeFoodForm";
 
   const video = document.createElement("video");
   video.setAttribute("playsinline", "");

@@ -42,33 +42,59 @@ document.body.appendChild(Navbar());
 
 const heading = document.createElement("h2");
 heading.textContent = "Add Your Food";
+heading.className = "add-food-title";
 document.body.appendChild(heading);
 
 const content = document.createElement("div");
+content.className = "food-entry-content";
+
+function stopActiveForm() {
+  content.firstElementChild?.stop?.();
+}
 
 // buttons for the available food entry methods
 function showBarcode() {
+  stopActiveForm();
+  barcodeButton.classList.add("active");
+  manualButton.classList.remove("active");
+  barcodeButton.setAttribute("aria-selected", "true");
+  manualButton.setAttribute("aria-selected", "false");
   content.innerHTML = "";
   content.appendChild(FoodFormBarcode(addFood));
 }
 
 function showManual() {
+  stopActiveForm();
+  manualButton.classList.add("active");
+  barcodeButton.classList.remove("active");
+  manualButton.setAttribute("aria-selected", "true");
+  barcodeButton.setAttribute("aria-selected", "false");
   content.innerHTML = "";
   content.appendChild(FoodForm(addFood));
 }
 
+const methodTabs = document.createElement("div");
+methodTabs.className = "food-entry-tabs";
+methodTabs.setAttribute("role", "tablist");
+methodTabs.setAttribute("aria-label", "Choose how to add food");
+
 const barcodeButton = document.createElement("button");
 barcodeButton.textContent = "Barcode";
-barcodeButton.className = "entryButton";
+barcodeButton.type = "button";
+barcodeButton.setAttribute("role", "tab");
 barcodeButton.onclick = showBarcode;
 
 const manualButton = document.createElement("button");
 manualButton.textContent = "Manual";
-manualButton.className = "entryButton";
+manualButton.type = "button";
+manualButton.classList.add("active");
+manualButton.setAttribute("role", "tab");
+manualButton.setAttribute("aria-selected", "true");
+barcodeButton.setAttribute("aria-selected", "false");
 manualButton.onclick = showManual;
 
-document.body.appendChild(barcodeButton);
-document.body.appendChild(manualButton);
+methodTabs.append(barcodeButton, manualButton);
+document.body.appendChild(methodTabs);
 document.body.appendChild(content);
 
 showManual();
