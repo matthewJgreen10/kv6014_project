@@ -40,7 +40,19 @@ def signupPage():
 @app.route('/verify')
 def verifyPage():
    return render_template("verify.html")
-  
+
+@app.route('/onboarding1')
+def onboarding1():
+   return render_template("onboarding1.html")
+
+@app.route('/onboarding2')
+def onboarding2():
+   return render_template("onboarding2.html")
+
+@app.route('/onboarding3')
+def onboarding3():
+   return render_template("onboarding3.html")
+
 @app.route('/inventory')
 def inventory():
    return render_template("inventory.html")
@@ -115,10 +127,10 @@ def generateWeeklyGraphHome():
         return jsonify({"error": "Could not generate the home weekly chart"}), 500
     return jsonify({"success": True, **chart_data})
 # ---------------- Leaderboard (SCRUM-48) ----------------
-# Reads the Waste_log and User tables. READ ONLY: select only, never insert/update/delete.
-# Score: eaten = +1, binned = -1.
+# READ ONLY. Calls get_leaderboard from database/leaderboard_rpc.sql.
+# The function adds up every user's Waste_log rows (eaten = +1, binned = -1), so the
+# leaderboard shows ALL users, even though RLS only lets us read our own rows directly.
 # Each route returns [{id, name, score}] sorted highest score first (id = rank 1, 2, 3...).
-# TODO: team to agree one database (this uses the FoodWaste project connection below).
 
 def get_leaderboard(days=None):
     """days=None means all time, 7 means the last 7 days, 30 means the last 30 days."""
@@ -298,7 +310,24 @@ def get_inventory(user_id):
         .eq("USER_ID", user_id)
         .execute()
     )
-    return [serialize_inventory_row(row) for row in (response.data or [])]
+    combined = {}
+    for row in response.data or []:
+        item = serialize_inventory_row(row)
+        key = (
+            item["product_id"],
+            item["expiry"],
+            item["location_id"],
+        )
+        if key in combined:
+            existing_quantity = combined[key]["quantity"]
+            added_quantity = item["quantity"]
+            combined[key]["quantity"] = (
+                (float(existing_quantity) if existing_quantity is not None else 0)
+                + (float(added_quantity) if added_quantity is not None else 0)
+            )
+            continue
+        combined[key] = item
+    return list(combined.values())
 
 
 def validate_food_chat_messages(payload):
@@ -721,6 +750,79 @@ global supabase
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
+# ---------------- Daily quiz (SCRUM-46) ----------------
+# Reads Daily_questions(question_id, question_text, category, active_date)
+# and saves answers to Question_Response(user_id, question_id, answer, answered_on).
+# TODO (team): Daily_questions has no correct answer or options yet. Add a text column
+# "correct_answer" (and optionally "options"), and change question_text from int8 to text.
+CORRECT_ANSWER_COLUMN = "correct_answer"  # ASSUMED column, does not exist yet
+POINTS_FOR_CORRECT = 1  # same size as one "eaten" on the leaderboard
+
+def is_correct(given, correct):
+    """Compare answers ignoring case and spaces at the ends."""
+    return str(given).strip().lower() == str(correct).strip().lower()
+
+@app.route('/dailyQuiz', methods=['GET'])
+def dailyQuizApi():
+    try:
+        rows = (supabase.table("Daily_questions").select("*")
+                .eq("active_date", date.today().isoformat()).execute().data)
+        # never send the correct answer to the browser
+        return jsonify([{"question_id": q["question_id"],
+                         "question_text": q["question_text"],
+                         "category": q.get("category"),
+                         "options": q.get("options") or []}  # empty until the team adds options
+                        for q in rows])  # [] means no question today
+    except Exception as error:
+        print(f"Daily quiz error: {error}")
+        return jsonify([]), 500
+
+@app.route('/submitQuiz', methods=['POST'])
+def submitQuiz():
+    # the logged-in user comes from the global `user` set by /api/login, never from the form
+    current_user = globals().get("user")
+    if current_user is None:
+        return jsonify({"error": "please log in first"}), 401
+    user_id = current_user.id
+
+    data = request.get_json(silent=True) or {}
+    question_id, answer = data.get("question_id"), data.get("answer")
+    if question_id is None or answer is None:
+        return jsonify({"error": "question_id and answer are required"}), 400
+    try:
+        rows = (supabase.table("Daily_questions").select("*")
+                .eq("question_id", question_id).execute().data)
+        if not rows:
+            return jsonify({"error": "question not found"}), 404
+        correct_answer = rows[0].get(CORRECT_ANSWER_COLUMN)
+        if correct_answer is None:
+            return jsonify({"error": "this question has no correct answer saved yet"}), 500
+
+        correct = is_correct(answer, correct_answer)
+        # save the user's answer
+        supabase.table("Question_Response").insert({
+            "user_id": user_id,
+            "question_id": question_id,
+            "answer": str(answer),
+            "answered_on": date.today().isoformat(),
+        }).execute()
+        points = POINTS_FOR_CORRECT if correct else 0
+        if correct:
+            # add the points to the logged-in user's User.score
+            # (RLS "Users can update their own profile" allows this for their own row only)
+            rows = supabase.table("User").select("score").eq("User_id", user_id).execute().data
+            new_score = ((rows[0]["score"] if rows else 0) or 0) + points  # empty score counts as 0
+            updated = (supabase.table("User").update({"score": new_score})
+                       .eq("User_id", user_id).execute().data)
+            if not updated:  # RLS blocks silently: 0 rows changed, no error
+                print(f"Submit quiz: score not saved for user {user_id}")
+                return jsonify({"error": "answer saved but the score could not be updated"}), 500
+        return jsonify({"correct": correct, "points": points})
+    except Exception as error:
+        print(f"Submit quiz error: {error}")
+        return jsonify({"error": "could not mark the answer"}), 500
+
+
 # signup route
 @app.route('/api/signup', methods=['POST'])
 def signup():
@@ -744,6 +846,7 @@ def signup():
         return jsonify({'message': 'Account created. Check your email for the verification code.', 'user': str(result.user.id)}), 201
 
     except Exception as e:
+        print(f"Signup error: {e}")
         return jsonify({'error': str(e)}), 400
 
 
@@ -760,7 +863,10 @@ def verify_otp():
             'token': token,
             'type': 'signup'
         })
-        return jsonify({'message': 'Email verified successfully'}), 200
+        resp = {'message': 'Email verified successfully'}
+        if result.session:
+            resp['token'] = result.session.access_token
+        return jsonify(resp), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 400
 
