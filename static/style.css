@@ -1852,7 +1852,14 @@ body > h1 {
 .homeHeaderActions .notificationButton {
     position: relative;
     cursor: pointer;
-    font-size: 19px;
+    display: grid;
+    place-items: center;
+}
+
+.notification-button-icon {
+    width: 28px;
+    height: 28px;
+    object-fit: contain;
 }
 
 .notification-count {

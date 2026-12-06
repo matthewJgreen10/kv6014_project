@@ -14,7 +14,12 @@ function initNotifications(button) {
   const widget = button?.parentElement;
   if (!widget) return;
 
-  button.textContent = "🔔";
+  button.replaceChildren();
+  const icon = document.createElement("img");
+  icon.src = "/static/image/lightbulb.png";
+  icon.alt = "";
+  icon.className = "notification-button-icon";
+  button.appendChild(icon);
   const panel = document.createElement("section");
   panel.className = "notification-panel";
   panel.id = "home-notifications-panel";

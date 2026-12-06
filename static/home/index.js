@@ -14,7 +14,9 @@ homeHeader.innerHTML = `
     </div>
     <div class="homeHeaderActions">
         <div class="notification-widget">
-            <button class="notificationButton" type="button" aria-label="Notifications" aria-expanded="false">🔔</button>
+            <button class="notificationButton" type="button" aria-label="Notifications" aria-expanded="false">
+                <img src="/static/image/lightbulb.png" alt="">
+            </button>
         </div>
         <button class="profileButton" type="button" aria-label="Profile" onclick="location.href='/settings'">OA</button>
     </div>
