@@ -11,24 +11,25 @@ function quizForm(options,questionText,one,two,three,four,submitAnswer){
     form.appendChild(list);
     Object.entries(options).forEach(function(y){
         const answer = document.createElement("li");
-        const answerButton = document.createElement("button");
+        const answerButton = document.createElement("div");
+        answerButton.className ="answerButton_off"
         answerButton.type = "button";
         answerButton.textContent = y[1]
         switch (y[0]){
             case "one":
-                console.log(y[0])
+                answerButton.id="one"
                 answerButton.onclick = function(){one()}
                 break;
             case "two":
-                console.log(y[0])
+                answerButton.id="two"
                 answerButton.onclick = function(){two()}
                 break;
             case "three":
-                console.log(y[0])
+                answerButton.id="three"
                 answerButton.onclick = function(){three()}
                 break;
             case "four":
-                console.log(y[0])
+                answerButton.id="four"
                 answerButton.onclick = function(){four()}
                 break;
         }
