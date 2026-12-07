@@ -109,6 +109,33 @@ body > div:not(.navbar):not(.container) {
 .dailyRecapItem button{
     align-self: center;
 }
+.quizQuestions{
+    list-style-type: none;
+    margin: 0;
+    padding: 0;
+}
+.answerButton_off{
+    display: block;
+    width: 100%;
+    border-style: solid;
+    border-color: #E4E6DF;
+    border-radius: 25px;
+    background-color: #FFFFFF;
+    margin-left: 10px;
+    margin-right: 10px;
+    padding: 10px;
+}
+.answerButton_on{
+    display: block;
+    width: 100%;
+    border-style: solid;
+    border-color: #E4E6DF;
+    border-radius: 25px;
+    background-color: #DDEFE4;
+    margin-left: 10px;
+    margin-right: 10px;
+    padding: 10px;
+}
 .tip{
     border: 1px solid var(--border);
     border-radius: 18px;

@@ -69,6 +69,10 @@ def dailyQuiz():
 def insight(): 
    return render_template("insight.html")
 
+@app.route('/dailyQuestions')
+def dailyQuestions():
+   return render_template("dailyQuiz.html")
+
 @app.route('/settings')
 def settings(): 
    return render_template("settings.html")
