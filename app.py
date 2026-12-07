@@ -41,12 +41,22 @@ def password_changed_page():
 def loginPage(): 
    return render_template("login.html")
 
+#Home page
+@app.route('/home')
+def home_page(): 
+   return render_template("index.html")
+
+#Signup page
+@app.route('/signup')
+def signupPage():
+    return render_template("signup.html")
+
 @app.route('/foodentry')
 def foodEntry(): 
    return render_template("foodEntry.html")
 # supabase connection
-SUPABASE_URL = "https://mngykllkcylssjhhorit.supabase.co"
-SUPABASE_KEY = "sb_publishable_TZkwB9lHFKLqHkZX9DHmVg_oyNDCFbr"
+SUPABASE_URL = "https://rbbbhqucabdvshbiaqak.supabase.co"
+SUPABASE_KEY = "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
 supabase = create_client(SUPABASE_URL, SUPABASE_KEY)
 
 
@@ -95,12 +105,41 @@ def login():
         return jsonify({'error': str(e)}), 401
 
 
+# forgot password route
+@app.route('/api/forgot-password', methods=['POST'])
+def forgot_password():
+    data = request.get_json()
+    email = data.get('email')
+
+    if not email:
+        return jsonify({'error': 'Email is required'}), 400
+
+    try:
+       #Ask Supabase to send a password reset email
+        supabase.auth.reset_password_for_email(
+            email,
+            {
+                'redirect_to': 'http://localhost:5000/reset-password'
+            }
+        )
+       
+        return jsonify({
+            'message': 'If the account exists, a password reset email has been sent.'
+        }), 200
+
+    except Exception as e:
+        print("Password reset error:", str(e), flush=True)
+        return jsonify({
+            'error': 'Failed to send password reset email. Please try again.'
+        }), 500
+
+
+
 # simple test route
 @app.route('/api/health', methods=['GET'])
 def health():
     return jsonify({'status': 'ok'})
 
-
 if __name__ == '__main__':
-    app.run(debug=True, port=5000)
+    app.run(debug=False, port=5000)
 

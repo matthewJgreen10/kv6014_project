@@ -1,83 +1,101 @@
 const form = document.getElementById('forgotPasswordForm');
 
 if (form) {
-    form.addEventListener('submit', function (event) {
+    form.addEventListener('submit',async function (event) {
         event.preventDefault();
 
-        const email= document.getElementById('email').value;
+        const email= document.getElementById('email').value.trim();
 
-        //Demo only: no recovery email is sent.
-        sessionStorage.setItem('resetEmail', email);
+        try {
+            const response = await fetch('/api/forgot-password', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ email: email })
+            });
 
-        window.location.href = '/verify-code';
-    });
-}
+            const result = await response.json();
 
-// Three digit verifications for demo purposes only.
-const verifyForm = document.getElementById('verifyCodeForm');
-
-if (verifyForm) {
-    const boxes = Array.from(document.querySelectorAll('.code-box'));
-    const emailDisplay = document.getElementById('emailDisplay');
-    const savedEmail = sessionStorage.getItem('resetEmail');
-
-    if(emailDisplay && savedEmail) {
-        emailDisplay.textContent = savedEmail;
-    }
-
-    boxes.forEach((box, index) => {
-        box.addEventListener('input', () => {
-            box.value = box.value.replace(/\D/g, '').slice(-1); 
-
-            if (box.value && index < boxes.length - 1) {
-                boxes[index + 1].focus();
+            if (!response.ok) {
+                alert(result.error || 'Something went wrong.');
+                return;
             }
-        });
-
-        box.addEventListener('keydown', (event) => {
-            if (event.key === 'Backspace' && !box.value && index > 0) {
-                boxes[index - 1].focus();
-            }
-        });
-    });
-
-    verifyForm.addEventListener('submit', (event) => {
-        event.preventDefault();
-
-        const code = boxes.map(box => box.value).join('');
-
-        if (!/^\d{3}$/.test(code)) {
-            alert('Please enter a valid 3-digit code.');
-            return;
+            sessionStorage.setItem('resetEmail', email);
+            window.location.href = '/verify-code';
+        } catch (error) {
+            alert('Could not connect to the server.');
         }
-
-        //Demonstration only: no actual verification is performed.
-        window.location.href = '/reset-password';
     });
 }
 
-
-//Reset password form Demo
 const resetForm = document.getElementById('resetPasswordForm');
 
-if (resetForm) {
-    resetForm.addEventListener('submit', function (event) {
-        event.preventDefault();
+if(resetForm) {
+    const supabaseClient = window.supabase.createClient(
+        'https://rbbbhqucabdvshbiaqak.supabase.co',
+        'sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL'
+    );
+let recoveryVerified = false;
 
-        const password = document.getElementById('newPassword').value;
-        const confirmPassword = document.getElementById('confirmPassword').value;
+const saveButton = resetForm.querySelector('button[type="submit"]');
+saveButton.disabled = true;
 
-if (password.length < 8) {
-    alert('Password must be at least 8 characters long.');
-    return;
-}
+//check that the user has opened the right recovery link 
+supabaseClient.auth.onAuthStateChange((event, session) => {
+    if (event === 'PASSWORD_RECOVERY' && session) {
+        recoveryVerified = true;
+        saveButton.disabled = false;
+    }
+});
 
-if (password !== confirmPassword) {
-    alert('Passwords do not match.');
-    return;
-}
+resetForm.addEventListener('submit', async function (event) {
+    event.preventDefault();
 
-//Demonstration only: no password is reset
-window.location.href = '/password-changed';
+    if (!recoveryVerified) {
+        alert('Please open a valid password recovery link from your email.');
+        return;
+    }
+
+    const password = document.getElementById('newPassword').value;
+    const confirmPassword = document.getElementById('confirmPassword').value;
+
+    if (password.length < 8) {
+        alert('Password must be at least 8 characters long.');
+        return;
+    }
+
+    if (password !== confirmPassword) {
+        alert('Passwords do not match.');
+        return;
+    }
+
+    saveButton.disabled = true;
+
+
+    try {
+    //Save the new password in Supabase
+    const { error } = await supabaseClient.auth.updateUser({
+        password: password
     });
+
+    if (error) {
+        alert('Error updating password: ' + error.message);
+        saveButton.disabled = false;
+        return;
+    }
+
+    recoveryVerified = false;
+    await supabaseClient.auth.signOut();
+
+    window.location.href = '/password-changed';
+
+    } catch (error) {
+        alert('Could not connect to Supabase. Please try again');
+        saveButton.disabled = false;
+    }
+});
 }
+
+
+
