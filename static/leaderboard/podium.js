@@ -1,50 +1,19 @@
-function podiumItem(entry) {
-    const rank = Number(entry.id);
-    const member = document.createElement("article");
-    member.className = `podium-member podium-rank-${rank}`;
-    member.setAttribute(
-        "aria-label",
-        `${rankOrdinal(rank)} place: ${entry.name}, ${entry.score} points`
-    );
-
-    const avatarWrap = document.createElement("div");
-    avatarWrap.className = "podium-avatar-wrap";
-    const avatar = document.createElement("span");
-    avatar.className = "podium-avatar";
-    avatar.textContent = getInitials(entry.name);
-    avatar.setAttribute("aria-hidden", "true");
-
-    const rankBadge = document.createElement("span");
-    rankBadge.className = "podium-rank-badge";
-    rankBadge.textContent = rank;
-    rankBadge.setAttribute("aria-hidden", "true");
-    avatarWrap.append(avatar, rankBadge);
-
-    const name = document.createElement("h2");
-    name.className = "podium-name";
-    name.textContent = entry.name || "Unknown";
-
+function podiumItem(i){
+    const podiumMember = document.createElement("div");
+    podiumMember.className = "col";
+    const profileImage = document.createElement("img");
+    profileImage.src="static/image/placeholder.png"
+    profileImage.className = "podiumImage"
     const score = document.createElement("p");
-    score.className = "podium-score";
-    score.textContent = `${entry.score} pts`;
+    score.className="podiumText"
+    score.textContent = i.score;
+    const name = document.createElement("p");
+    name.textContent = i.name;
+    name.className="podiumText"
+    podiumMember.appendChild(profileImage)
+    podiumMember.appendChild(score)
+    podiumMember.appendChild(name)
+    return podiumMember;
+};
 
-    member.append(avatarWrap, name, score);
-    return member;
-}
-
-function getInitials(name) {
-    return (name || "U")
-        .trim()
-        .split(/\s+/)
-        .slice(0, 2)
-        .map((part) => part.charAt(0).toUpperCase())
-        .join("");
-}
-
-function rankOrdinal(rank) {
-    if (rank === 1) return "1st";
-    if (rank === 2) return "2nd";
-    return "3rd";
-}
-
-export default podiumItem;
+export default podiumItem
