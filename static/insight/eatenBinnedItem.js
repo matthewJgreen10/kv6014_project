@@ -39,6 +39,21 @@ async function eatenBinnedItem() {
     headingRowContainer.appendChild(headingContainer)
     headingRowContainer.appendChild(percentageContainer)
     eatenBinnedContainer.appendChild(headingRowContainer)
+    const eatenBinnedRow =document.createElement("div")
+    eatenBinnedRow.className = "row"
+    const eatenCol =document.createElement("div")
+    eatenCol.className = "col"
+    const eatenText =document.createElement("p")
+    eatenText.textContent = `${data["eaten"]} Eaten`
+    eatenCol.appendChild(eatenText)
+    eatenBinnedRow.appendChild(eatenCol)
+    const binnedCol =document.createElement("div")
+    binnedCol.className = "text-end"
+    const binnedText =document.createElement("p")
+    binnedText.textContent = `${data["binned"]} binned`
+    binnedCol.appendChild(binnedText)
+    eatenBinnedRow.appendChild(binnedCol)
+    eatenBinnedContainer.appendChild(eatenBinnedRow)
     const eatenBinnedbar = document.createElement("img")
     eatenBinnedBarSrc(percentage,eatenBinnedbar)
     eatenBinnedContainer.appendChild(eatenBinnedbar)
