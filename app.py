@@ -176,6 +176,25 @@ def weeklyLeaderboard():
 def monthlyLeaderboard():
     return leaderboard_response(30)  # last 30 days
 
+def countEatenBinned(data):
+    count = {"eaten":0,"binned":0}
+    for item in data:
+        if item["Reason"] == "eaten":
+            count["eaten"] += 1
+        else:
+            count["binned"] += 1
+    return count
+@app.route('/getEatenBinnedCount', methods=['GET'])
+def getEatenBinnedCount():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    current_user = globals().get("user")
+    response = (supabase.table("Waste_log").select("Reason").eq("User_ID",current_user.id).execute())
+    count = countEatenBinned(response.data)
+    print(count)
+    return count
 @app.route('/getUserName', methods=['GET'])
 def getUserName():
     return get_profile_field("name")
@@ -905,6 +924,7 @@ def login():
         })
         global user
         user = User(supabase,result.user.email)
+        
         return jsonify({
             'message': 'Login successful',
             'token': result.session.access_token,

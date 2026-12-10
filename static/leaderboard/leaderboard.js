@@ -1,10 +1,7 @@
-import Navbar from "../components/Navbar.js";
+
 import initList from "../leaderboard/leaderboardList.js"
 
-const heading = document.createElement("h2");
-heading.textContent = "LeaderBoard";
-heading.style= "text-align: center"
-document.body.appendChild(heading);
+
 
 async function LeaderBoard (options={}){
     async function requestLeaderboard() {
@@ -93,6 +90,10 @@ async function LeaderBoard (options={}){
         const List = document.getElementById("leaderboard List");
         List.remove();
     }
+    const heading = document.createElement("h2");
+    heading.textContent = "LeaderBoard";
+    heading.style= "text-align: center"
+    document.body.appendChild(heading);
     var leaderboard =  await requestLeaderboard()
     const buttonContainer = document.createElement("div")
     buttonContainer.className ="row justify-content-center "
@@ -111,5 +112,6 @@ async function LeaderBoard (options={}){
     document.body.appendChild(buttonContainer)
     initList(leaderboard)
 }
-LeaderBoard();
-document.body.appendChild(Navbar());
+
+
+export default LeaderBoard
