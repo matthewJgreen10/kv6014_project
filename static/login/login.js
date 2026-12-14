@@ -36,7 +36,7 @@ function LoginPage() {
 
             <p class="text-center mt-3">
                 <a href="/signup" class="auth-link">Create new account</a>
-                · <a href="#" class="auth-link">Forgot password?</a>
+                · <a href="/forgot-password" class="auth-link">Forgot password?</a>
             </p>
         </div>
     `;

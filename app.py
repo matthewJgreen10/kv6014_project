@@ -32,7 +32,27 @@ def home():
 @app.route('/login')
 def loginPage():
    return render_template("login.html")
-  
+
+# Forgot password page
+@app.route('/forgot-password')
+def forgot_password_page():
+    return render_template("Forgot_Password.html")
+
+#Check your email page
+@app.route('/verify-code')
+def verify_code_page():
+    return render_template("verify_code.html")
+
+#Reset password page
+@app.route('/reset-password')
+def reset_password_page():
+    return render_template("reset_password.html")
+
+# Password changed page
+@app.route('/password-changed')
+def password_changed_page():
+    return render_template("Password_changed.html")
+
 @app.route('/signup')
 def signupPage():
    return render_template("signup.html")
@@ -912,6 +932,32 @@ def login():
         }), 200
     except Exception as e:
         return jsonify({'error': str(e)}), 401
+
+# Forgot Password backend
+@app.route('/api/forgot-password', methods=['POST'])
+def forgot_password():
+    data = request.get_json(silent=True) or {}
+    email = data.get('email')
+
+    if not email:
+        return jsonify ({'error': 'Email is required'}), 400
+
+    try:
+        supabase.auth.reset_password_for_email(
+            email,
+            {
+                'redirect_to': 'http://localhost:5001/reset-password'
+            }
+        )
+
+        return jsonify({
+            'message': 'If the account exists, a password reset email has been sent.'
+        }), 200
+    except Exception as e:
+        print("Password reset error:", str(e), flush=True)
+        return jsonify({
+            'error': 'Failure to send password reset email. Please try again.'
+        }), 500
 
 @app.route('/loggout')
 def loggout():
