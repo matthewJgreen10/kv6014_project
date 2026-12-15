@@ -44,13 +44,13 @@ async function eatenBinnedItem() {
     const eatenCol =document.createElement("div")
     eatenCol.className = "col"
     const eatenText =document.createElement("p")
-    eatenText.textContent = `${data["eaten"]} Eaten`
+    eatenText.textContent = `${data["eaten"]} Items Eaten`
     eatenCol.appendChild(eatenText)
     eatenBinnedRow.appendChild(eatenCol)
     const binnedCol =document.createElement("div")
     binnedCol.className = "text-end"
     const binnedText =document.createElement("p")
-    binnedText.textContent = `${data["binned"]} binned`
+    binnedText.textContent = `${data["binned"]}Items binned`
     binnedCol.appendChild(binnedText)
     eatenBinnedRow.appendChild(binnedCol)
     eatenBinnedContainer.appendChild(eatenBinnedRow)
