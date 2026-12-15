@@ -221,8 +221,56 @@ def getEatenQuantity():
     current_user = globals().get("user")
     response = (supabase.table("Waste_log").select("Quantity").eq("User_ID",current_user.id).eq("Reason","eaten").execute())
     total = sumWasteEaten(response.data)
-    x= {"total":total}
-    return x
+    formatted_response= {"total":total}
+    return formatted_response
+
+def topThreeProducts(data):
+    totals = {}
+    for item in data:
+        product_id = item['Product_id']
+        quantity = item['Quantity']
+        if product_id in totals:
+            totals[product_id] += quantity
+        else:
+            totals[product_id] = quantity
+    # Sort by total quantity (descending) and get top 3
+    top_3 = sorted(totals.items(), key=lambda x: x[1], reverse=True)[:3]
+    top_3_product = []
+    for item in top_3:
+        top_3_product.append(item[0])
+    return top_3_product
+
+def getProductName(data):
+    productDict = {}
+    for i in range(1,4):
+        response = (supabase.table("Product").select("name").eq("product_id",data[i-1]).execute())
+        productDict[i] = response.data[0]["name"]  
+    return productDict
+
+@app.route('/getMostEaten', methods=['GET'])
+def getMostEaten():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    current_user = globals().get("user")
+    response = (supabase.table("Waste_log").select("Product_id","Quantity").eq("User_ID",current_user.id).eq("Reason","eaten").execute())
+    x = topThreeProducts(response.data)
+    y = getProductName(x)
+    return y
+
+@app.route('/getMostBinned', methods=['GET'])
+def getMostBinned():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    current_user = globals().get("user")
+    response = (supabase.table("Waste_log").select("Product_id","Quantity").eq("User_ID",current_user.id).eq("Reason","binned").execute())
+    x = topThreeProducts(response.data)
+    y = getProductName(x)
+    return y
+
 @app.route('/getUserName', methods=['GET'])
 def getUserName():
     return get_profile_field("name")
