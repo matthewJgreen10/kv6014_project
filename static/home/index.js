@@ -4,6 +4,7 @@ import initList from "./expiryList.js";
 import recapItem from "./dailyRecapItem.js";
 import initFoodChat from "./foodChat.js";
 import initNotifications from "./notifications.js";
+import addGraph from "../components/Graph.js";
 
 
 async function requestGraph(options={}) {
@@ -50,13 +51,22 @@ try {
     message.textContent = `Could not load expiry list: ${error.message}`;
     document.body.appendChild(message);
 }
-await requestGraph()
-const imageContainer = document.createElement("div")
-const plot= document.createElement("img")
-plot.src = "static/image/plot.png"
-plot.className = "plotImage"
-imageContainer.appendChild(plot)
-document.body.appendChild(imageContainer);
+const graphHeaderContainer = document.createElement("div")
+graphHeaderContainer.className = "row"
+const graphHeaderCol = document.createElement("div")
+graphHeaderCol.className = "col"
+const graphHeader = document.createElement("h2")
+graphHeader.textContent = "Food waste this week"
+graphHeaderCol.appendChild(graphHeader)
+graphHeaderContainer.appendChild(graphHeaderCol)
+const analyticsCol = document.createElement("div")
+analyticsCol.className = "col"
+const analyticHeader = document.createElement("p")
+analyticHeader.textContent = "analytics"
+analyticsCol.appendChild(analyticHeader)
+graphHeaderContainer.appendChild(analyticsCol)
+document.body.appendChild(graphHeaderContainer)
+await addGraph()
 document.body.appendChild(await tipItem());
 document.body.appendChild(initFoodChat());
 document.body.appendChild(Navbar());

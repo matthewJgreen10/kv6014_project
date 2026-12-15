@@ -10,7 +10,7 @@ function Navbar() {
     { href: "/inventory", label: "Fridge", icon: "Fridge_Inactive.png" },
     { href: "/foodentry", label: "Add", icon: "Add_Food_Inactive.png", isAdd: true },
     { href: "/insight", label: "Insight", icon: "Insight_Inactive.png" },
-    { href: "/settings", label: "Profile", icon: "Settings_Inactive.png" },
+    { href: "/settings", label: "Settings", icon: "Settings_Inactive.png" },
   ];
 
   const links = items.map((item) => {

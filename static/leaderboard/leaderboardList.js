@@ -16,7 +16,6 @@ function initList(leaderboard){
     leaderboard.map(
         function(y){
             if (y.id < 4){
-                console.log(y.id)
                 podiumContainer.appendChild(podiumItem(y))
             }
             else {

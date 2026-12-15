@@ -5,6 +5,7 @@ class User:
         self.id = details["User_id"]
         self.name = details["name"]
         self.email = details["email"]
+        self.score = details["score"]
     def retrieve_details(self,email):
         try:
             response = (
