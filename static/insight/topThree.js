@@ -1,7 +1,6 @@
 async function getMostEaten() {
     const response = await fetch("/getMostEaten")
     const data = await response.json();
-    console.log(data)
     return data
 }
 async function getMostEatenContainer() {
@@ -29,7 +28,6 @@ async function getMostEatenContainer() {
 async function getMostBinned() {
     const response = await fetch("/getMostBinned")
     const data = await response.json();
-    console.log(data)
     return data
 }
 async function getMostBinnedContainer() {

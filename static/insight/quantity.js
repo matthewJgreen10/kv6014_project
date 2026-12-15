@@ -1,7 +1,6 @@
 async function getQuantityBinned() {
     const response = await fetch("/getWastedQuantity")
     const data = await response.json();
-    console.log(data)
     return data
 }
 async function quantityBinned() {
@@ -23,7 +22,6 @@ async function quantityBinned() {
 async function getQuantityEaten() {
     const response = await fetch("/getEatenQuantity")
     const data = await response.json();
-    console.log(data)
     return data
 }
 async function quantityEaten() {

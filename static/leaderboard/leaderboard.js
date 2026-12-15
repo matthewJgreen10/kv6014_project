@@ -20,7 +20,6 @@ async function LeaderBoard (options={}){
         }
         const response = await fetch('/initialLeaderboard', { ...options, headers });
         const data = await response.json();
-        console.log(data)
         return data;
     }
     async function allTime() {
