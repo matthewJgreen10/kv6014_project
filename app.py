@@ -195,6 +195,34 @@ def getEatenBinnedCount():
     count = countEatenBinned(response.data)
     print(count)
     return count
+def sumWasteEaten(data):
+    total = 0 
+    for item in data:
+        total += item["Quantity"]
+    return total
+@app.route('/getWastedQuantity', methods=['GET'])
+def getWastedQuantity():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    current_user = globals().get("user")
+    response = (supabase.table("Waste_log").select("Quantity").eq("User_ID",current_user.id).eq("Reason","binned").execute())
+    total = sumWasteEaten(response.data)
+    x= {"total":total}
+    return x
+
+@app.route('/getEatenQuantity', methods=['GET'])
+def getEatenQuantity():
+    @after_this_request
+    def add_header(response):
+        response.headers['Access-Control-Allow-Origin'] = '*'
+        return response
+    current_user = globals().get("user")
+    response = (supabase.table("Waste_log").select("Quantity").eq("User_ID",current_user.id).eq("Reason","eaten").execute())
+    total = sumWasteEaten(response.data)
+    x= {"total":total}
+    return x
 @app.route('/getUserName', methods=['GET'])
 def getUserName():
     return get_profile_field("name")
