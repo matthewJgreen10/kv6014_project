@@ -3,10 +3,8 @@ import quizForm from "./quizForm.js";
 
 
 async function getQuestions() {
-    console.log("data")
     const response = await fetch('/dailyQuiz');
     const data = await response.json();
-    console.log(data)
     return data;
 }
 
@@ -54,8 +52,8 @@ async function init() {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    question_id: 1,
-                    answer: 2
+                    question_id: currentQuestion,
+                    answer: currentAnswer
                 })
             });
             currentQuestion += 1
