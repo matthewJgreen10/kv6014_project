@@ -175,6 +175,8 @@ body > div:not(.navbar):not(.container) {
     margin-bottom: 12px;
     padding: 14px 16px;
     box-shadow: 0 5px 14px rgba(31,92,65,.05);
+    display: flex;
+    flex-direction: column;
 }
 .leaderboardListItem{
     border: 1px solid var(--border);
