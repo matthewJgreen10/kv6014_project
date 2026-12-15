@@ -50,7 +50,7 @@ async function eatenBinnedItem() {
     const binnedCol =document.createElement("div")
     binnedCol.className = "text-end"
     const binnedText =document.createElement("p")
-    binnedText.textContent = `${data["binned"]}Items binned`
+    binnedText.textContent = `${data["binned"]} Items binned`
     binnedCol.appendChild(binnedText)
     eatenBinnedRow.appendChild(binnedCol)
     eatenBinnedContainer.appendChild(eatenBinnedRow)
