@@ -23,6 +23,7 @@ async function eatenBinnedItem() {
     const data = await getEatenBinnedCount()
     const percentage = (data["eaten"]/(data["eaten"]+data["binned"]))
     const eatenBinnedContainer = document.createElement("div")
+    eatenBinnedContainer.className ="analyticsContainer"
     const headingRowContainer = document.createElement("div")
     headingRowContainer.className ="row"
     const headingContainer = document.createElement("div")

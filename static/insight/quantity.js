@@ -7,14 +7,17 @@ async function getQuantityBinned() {
 async function quantityBinned() {
     const data = await getQuantityBinned()
     const quantityContainer = document.createElement("div")
-    quantityContainer.className ="col"
+    quantityContainer.className ="analyticsContainer"
     const quantitylabel = document.createElement("h4")
     quantitylabel.textContent="Quantity Binned"
     const quantityText = document.createElement("p")
     quantityText.textContent= `${data["total"]}g`
     quantityContainer.appendChild(quantitylabel)
     quantityContainer.appendChild(quantityText)
-    return quantityContainer
+    const outerContainer = document.createElement("div")
+    outerContainer.className = "col"
+    outerContainer.appendChild(quantityContainer)
+    return outerContainer
 }
 
 async function getQuantityEaten() {
@@ -26,14 +29,17 @@ async function getQuantityEaten() {
 async function quantityEaten() {
     const data = await getQuantityEaten()
     const quantityContainer = document.createElement("div")
-    quantityContainer.className ="col"
+    quantityContainer.className ="analyticsContainer"
     const quantitylabel = document.createElement("h4")
     quantitylabel.textContent="Quantity Eaten"
     const quantityText = document.createElement("p")
     quantityText.textContent= `${data["total"]}g`
     quantityContainer.appendChild(quantitylabel)
     quantityContainer.appendChild(quantityText)
-    return quantityContainer
+    const outerContainer = document.createElement("div")
+    outerContainer.className = "col"
+    outerContainer.appendChild(quantityContainer)
+    return outerContainer
 }
 
 async function quantityBox() {
