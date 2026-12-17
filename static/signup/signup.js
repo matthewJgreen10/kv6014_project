@@ -33,7 +33,7 @@ function SignupPage() {
                 <button type="submit" class="btn btn-block auth-btn">Create account</button>
             </form>
 
-            <button class="btn btn-block auth-google-btn" onclick="alert('Google sign in not connected yet')">
+            <button class="btn btn-block auth-google-btn" id="googleBtn">
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
                     width="20" height="20" alt="Google">
                 Continue with Google
@@ -80,3 +80,18 @@ function handleSignup(e) {
 
 document.body.appendChild(SignupPage());
 document.getElementById("signupForm").addEventListener("submit", handleSignup);
+
+// google sign in using supabase js sdk
+var sb = window.supabase.createClient(
+    "https://rbbbhqucabdvshbiaqak.supabase.co",
+    "sb_publishable_rYZHj50517aIWUApOsxkrQ_tdgTEzcL"
+);
+
+document.getElementById("googleBtn").addEventListener("click", function() {
+    sb.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+            redirectTo: window.location.origin + "/auth/callback"
+        }
+    });
+});

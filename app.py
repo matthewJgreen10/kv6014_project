@@ -33,6 +33,12 @@ def home():
 def loginPage():
    return render_template("login.html")
 
+# callback after google sign in
+@app.route('/auth/callback')
+def auth_callback():
+    return render_template("auth_callback.html")
+
+
 # Forgot password page
 @app.route('/forgot-password')
 def forgot_password_page():
