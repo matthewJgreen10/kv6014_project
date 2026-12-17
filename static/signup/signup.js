@@ -33,7 +33,7 @@ function SignupPage() {
                 <button type="submit" class="btn btn-block auth-btn">Create account</button>
             </form>
 
-            <button class="btn btn-block auth-google-btn" onclick="alert('Google sign in not connected yet')">
+            <button class="btn btn-block auth-google-btn" onclick="window.location.href='/api/google-login'">
                 <img src="https://www.gstatic.com/firebasejs/ui/2.0.0/images/auth/google.svg"
                     width="20" height="20" alt="Google">
                 Continue with Google
