@@ -1029,6 +1029,28 @@ def login():
     except Exception as e:
         return jsonify({'error': str(e)}), 401
 
+
+# google sign
+@app.route('/api/google-login', methods=['GET'])
+def google_login():
+    try:
+        result = supabase.auth.sign_in_with_oauth({
+            'provider': 'google',
+            'options': {
+                'redirect_to': request.host_url + 'auth/callback'
+            }
+        })
+        return redirect(result.url)
+    except Exception as e:
+        return jsonify({'error': str(e)}), 400
+
+
+# callback after google sign in
+@app.route('/auth/callback')
+def auth_callback():
+    return render_template("auth_callback.html")
+
+
 # Forgot Password backend
 @app.route('/api/forgot-password', methods=['POST'])
 def forgot_password():
