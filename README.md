@@ -20,5 +20,10 @@ Go to http://127.0.0.1:5001/login
 
 
 ### system details
+login details
+email: tester1@example.com 
+password: Tester1@example.com
 
 
+### Github Url
+https://github.com/matthewJgreen10/kv6014_project
